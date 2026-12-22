@@ -18,5 +18,8 @@ public final class TopicDtos {
     }
   }
 
-  public record TopicNode(Long id, String name, List<TopicNode> children) {}
+  /**
+   * @param questionCount questions in this topic and all its descendants
+   */
+  public record TopicNode(Long id, String name, long questionCount, List<TopicNode> children) {}
 }

@@ -49,6 +49,7 @@ erDiagram
     bigint topic_id FK
     text text "Markdown"
     text explanation "Markdown"
+    bigint version "JPA @Version, +1 on every edit"
     timestamptz created_at
     timestamptz updated_at
   }
@@ -86,7 +87,7 @@ Invariants (enforced in the backend service layer):
 - A topic can be deleted only if it has no child topics and no questions (otherwise `409`).
 - Topic names are trimmed, non-blank, must not contain `/` (the import path separator), and are
   matched exactly (case-sensitive).
-- `question.updated_at` changes on every edit (including option changes); its epoch seconds are
+- `question.version` (JPA `@Version`) is incremented on every edit, including option changes, and
   exposed as the question `version`.
 
 Subscriber lifecycle (bot):
@@ -116,7 +117,7 @@ a body must use `Content-Type: application/json`; otherwise `403`/`415`. See Sec
 ### Service: backend — admin API (via admin-ui proxy)
 | Method | Path | Request | Response | Auth |
 |--------|------|---------|----------|------|
-| GET | `/api/admin/topics` | — | `TopicNode[]` tree (`id, name, children[], questionCount`) | Basic |
+| GET | `/api/admin/topics` | — | `TopicNode[]` tree (`id, name, questionCount, children[]`); `questionCount` includes descendants | Basic |
 | POST | `/api/admin/topics` | `{name, parentId?}` | `201 Topic` | Basic |
 | PUT | `/api/admin/topics/{id}` | `{name, parentId?}` | `Topic` | Basic |
 | DELETE | `/api/admin/topics/{id}` | — | `204` / `409` if not empty | Basic |

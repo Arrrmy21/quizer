@@ -3,6 +3,7 @@ package com.quizer.backend.topic;
 import com.quizer.backend.error.ConflictException;
 import com.quizer.backend.error.InvalidRequestException;
 import com.quizer.backend.error.NotFoundException;
+import com.quizer.backend.question.QuestionRepository;
 import com.quizer.backend.topic.TopicDtos.TopicNode;
 import java.time.Clock;
 import java.time.Instant;
@@ -25,10 +26,12 @@ public class TopicService {
   static final String PATH_SEPARATOR = "/";
 
   private final TopicRepository topics;
+  private final QuestionRepository questions;
   private final Clock clock;
 
-  public TopicService(TopicRepository topics, Clock clock) {
+  public TopicService(TopicRepository topics, QuestionRepository questions, Clock clock) {
     this.topics = topics;
+    this.questions = questions;
     this.clock = clock;
   }
 
@@ -38,7 +41,9 @@ public class TopicService {
     for (Topic topic : topics.findAll()) {
       childrenByParent.computeIfAbsent(topic.getParentId(), k -> new ArrayList<>()).add(topic);
     }
-    return buildNodes(null, childrenByParent);
+    Map<Long, Long> directCounts = new HashMap<>();
+    questions.countPerTopic().forEach(c -> directCounts.put(c.getTopicId(), c.getCount()));
+    return buildNodes(null, childrenByParent, directCounts);
   }
 
   @Transactional
@@ -66,6 +71,9 @@ public class TopicService {
     if (topics.existsByParentId(id)) {
       throw new ConflictException("Topic " + id + " has child topics");
     }
+    if (questions.existsByTopicId(id)) {
+      throw new ConflictException("Topic " + id + " has questions");
+    }
     topics.delete(topic);
   }
 
@@ -92,10 +100,17 @@ public class TopicService {
     return name;
   }
 
-  private List<TopicNode> buildNodes(Long parentId, Map<Long, List<Topic>> childrenByParent) {
+  private List<TopicNode> buildNodes(
+      Long parentId, Map<Long, List<Topic>> childrenByParent, Map<Long, Long> directCounts) {
     return childrenByParent.getOrDefault(parentId, List.of()).stream()
         .sorted(Comparator.comparing(Topic::getName))
-        .map(t -> new TopicNode(t.getId(), t.getName(), buildNodes(t.getId(), childrenByParent)))
+        .map(t -> {
+          List<TopicNode> children = buildNodes(t.getId(), childrenByParent, directCounts);
+          long count =
+              directCounts.getOrDefault(t.getId(), 0L)
+                  + children.stream().mapToLong(TopicNode::questionCount).sum();
+          return new TopicNode(t.getId(), t.getName(), count, children);
+        })
         .toList();
   }
 

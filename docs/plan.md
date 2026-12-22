@@ -11,7 +11,7 @@ A task is done only when its tests and linters pass.
 | 002 | Walking skeleton | all | 001 | done |
 | 003 | Admin security and error handling | backend (Java) | 002 | done |
 | 004 | Topic tree | backend (Java) | 003 | done |
-| 005 | Questions CRUD | backend (Java) | 004 | todo |
+| 005 | Questions CRUD | backend (Java) | 004 | done |
 | 006 | Bulk import | backend (Java) | 005 | todo |
 | 007 | Internal API | backend (Java) | 005 | todo |
 | 008 | Admin UI: topic tree screen | admin-ui (React) | 004 | todo |
@@ -70,12 +70,12 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: backend (Java)
 **Dependencies**: 004
 **Acceptance criteria**:
-- [ ] Migrations for `quiz.question` and `quiz.answer_option` (cascade delete)
-- [ ] `GET` (paged, filters `topicId`, `includeDescendants`, `q`), `GET {id}`, `POST`, `PUT`, `DELETE` per architecture.md
-- [ ] Validation: non-blank text/explanation/options, 3–4 options, exactly one correct, existing topic
-- [ ] `version` (updated_at epoch seconds) changes on every update
-- [ ] Topic tree `questionCount` and topic delete `409` take questions into account
-- [ ] Integration tests for validation, paging/filtering, version change
+- [x] Migrations for `quiz.question` and `quiz.answer_option` (cascade delete)
+- [x] `GET` (paged, filters `topicId`, `includeDescendants`, `q`), `GET {id}`, `POST`, `PUT`, `DELETE` per architecture.md
+- [x] Validation: non-blank text/explanation/options, 3–4 options, exactly one correct, existing topic
+- [x] `version` (JPA `@Version` column) changes on every update
+- [x] Topic tree `questionCount` and topic delete `409` take questions into account
+- [x] Integration tests for validation, paging/filtering, version change
 
 ### Task 006: Bulk import
 **Service**: backend (Java)
