@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: bot
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/quizer}
+    username: ${DB_USERNAME:bot_app}
+    password: ${DB_PASSWORD:}
+    hikari:
+      schema: bot
+  flyway:
+    schemas: bot
+    default-schema: bot
+    # No migrations exist until the subscriber tables are added (task 010).
+    fail-on-missing-locations: false
+
+telegram:
+  token: ${TELEGRAM_BOT_TOKEN:}
+  polling-enabled: ${TELEGRAM_POLLING_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

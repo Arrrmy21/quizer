@@ -22,7 +22,7 @@ Docs: `docs/requirements.md`, `docs/architecture.md`, `docs/adr/`, `docs/plan.md
 # Admin UI (run in admin-ui/)
 npm ci
 npm run build                  # type-check + production build
-npm run lint                   # ESLint
+npm run lint                   # oxlint
 npm test                       # Vitest
 
 # Whole stack (repo root; needs .env, see .env.example)

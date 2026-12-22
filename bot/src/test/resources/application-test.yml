@@ -1,0 +1,3 @@
+telegram:
+  token: test-token
+  polling-enabled: false

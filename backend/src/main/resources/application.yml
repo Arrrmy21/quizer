@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/quizer}
+    username: ${DB_USERNAME:quiz_app}
+    password: ${DB_PASSWORD:}
+    hikari:
+      schema: quiz
+  flyway:
+    schemas: quiz
+    default-schema: quiz
+    # No migrations exist until the first domain table is added (task 004).
+    fail-on-missing-locations: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

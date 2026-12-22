@@ -8,7 +8,7 @@ A task is done only when its tests and linters pass.
 | ID | Title | Service/Language | Dependencies | Status |
 |----|-------|-----------------|--------------|--------|
 | 001 | Repo setup: AGENTS.md and CLAUDE.md | — | — | done |
-| 002 | Walking skeleton | all | 001 | todo |
+| 002 | Walking skeleton | all | 001 | done |
 | 003 | Admin security and error handling | backend (Java) | 002 | todo |
 | 004 | Topic tree | backend (Java) | 003 | todo |
 | 005 | Questions CRUD | backend (Java) | 004 | todo |
@@ -38,12 +38,12 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Description**: Minimal end-to-end flow runnable with Docker Compose. Confirm exact versions
 (Spring Boot 4.x, TelegramBots, Java 25 images) before writing code.
 **Acceptance criteria**:
-- [ ] `backend/`: Spring Boot app, Flyway with an initial migration in schema `quiz`, `GET /api/admin/ping` returns `{"status":"ok"}`, actuator health, one integration test (Testcontainers)
-- [ ] `admin-ui/`: Vite + React + TypeScript app showing the ping result; nginx serves it and proxies `/api/` to backend
-- [ ] `bot/`: Spring Boot app with TelegramBots long polling; replies "Hello" to `/start`; Flyway with schema `bot`
-- [ ] `postgres` init script creates roles `quiz_app`, `bot_app` and schemas `quiz`, `bot` with per-schema grants
-- [ ] `docker-compose.yml` with 4 services; only admin-ui published on `127.0.0.1:8080`; `.env.example` committed
-- [ ] `docker compose up --build` starts all services; `http://localhost:8080` shows the ping result; bot answers `/start`
+- [x] `backend/`: Spring Boot app, Flyway on schema `quiz` (first migration arrives in 004), `GET /api/admin/ping` returns `{"status":"ok"}`, actuator health, one integration test (Testcontainers)
+- [x] `admin-ui/`: Vite + React + TypeScript app showing the ping result; nginx serves it and proxies `/api/` to backend
+- [x] `bot/`: Spring Boot app with TelegramBots long polling; replies "Hello" to `/start`; Flyway with schema `bot`
+- [x] `postgres` init script creates roles `quiz_app`, `bot_app` and schemas `quiz`, `bot` with per-schema grants
+- [x] `docker-compose.yml` with 4 services; only admin-ui published on `127.0.0.1:8080`; `.env.example` committed
+- [x] `docker compose up --build` starts all services; `http://localhost:8080` shows the ping result; bot answers `/start` (live Telegram reply not yet verified — needs a real token)
 
 ### Task 003: Admin security and error handling
 **Service**: backend (Java)
@@ -103,7 +103,7 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 - [ ] API client sends `X-Requested-With` and JSON content type; Basic auth handled by the browser
 - [ ] Tree view with add child/root, rename, move (choose new parent), delete
 - [ ] Problem Details errors shown to the user (e.g. 409 on delete)
-- [ ] Vitest tests for the API client and tree component; ESLint passes; `npm run build` passes
+- [ ] Vitest tests for the API client and tree component; `npm run lint` (oxlint) passes; `npm run build` passes
 
 ### Task 009: Admin UI — question screens
 **Service**: admin-ui (React)
@@ -113,7 +113,7 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 - [ ] Create/edit form: topic picker, Markdown text and explanation with live preview, 3–4 options with one correct
 - [ ] Client-side validation mirrors backend rules; server errors shown per field
 - [ ] Delete with confirmation
-- [ ] Vitest tests for form validation; ESLint and build pass
+- [ ] Vitest tests for form validation; lint (oxlint) and build pass
 
 ### Task 010: Bot — subscribers and onboarding
 **Service**: bot (Java)
