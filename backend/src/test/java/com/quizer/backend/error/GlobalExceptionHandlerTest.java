@@ -9,7 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,6 +42,23 @@ class GlobalExceptionHandlerTest {
         .perform(get("/conflict"))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.detail").value("Topic is not empty"));
+  }
+
+  @Test
+  void optimisticLockFailureBecomes409Problem() throws Exception {
+    mockMvc
+        .perform(get("/stale"))
+        .andExpect(status().isConflict())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.status").value(409));
+  }
+
+  @Test
+  void integrityViolationBecomes409Problem() throws Exception {
+    mockMvc
+        .perform(get("/integrity"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.status").value(409));
   }
 
   @Test
@@ -80,6 +99,16 @@ class GlobalExceptionHandlerTest {
     @GetMapping("/conflict")
     void conflict() {
       throw new ConflictException("Topic is not empty");
+    }
+
+    @GetMapping("/stale")
+    void stale() {
+      throw new ObjectOptimisticLockingFailureException("Question", 1L);
+    }
+
+    @GetMapping("/integrity")
+    void integrity() {
+      throw new DataIntegrityViolationException("fk_question_topic");
     }
 
     @GetMapping("/invalid")
