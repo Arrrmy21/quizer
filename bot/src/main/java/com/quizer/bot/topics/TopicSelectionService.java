@@ -35,6 +35,8 @@ public class TopicSelectionService {
   static final String OPEN = "t:o:";
   static final String TOGGLE = "t:x:";
   static final String DONE = "t:d";
+  static final String ALL = "t:a";
+  static final String ALL_TOPICS_LABEL = "🌐 All topics";
   private static final long ROOT = 0;
 
   static final String UNAVAILABLE = "Topics are unavailable right now. Try again in a moment.";
@@ -85,6 +87,27 @@ public class TopicSelectionService {
     messenger.send(chatId, render(tree.get(), null, subscriber.getTopicIds()));
   }
 
+  /** Subscribes to every top-level topic at once (from /settings). */
+  public void selectAll(Subscriber subscriber) {
+    long chatId = subscriber.getChatId();
+    Optional<TopicTree> tree = loadTree(chatId);
+    if (tree.isEmpty()) {
+      return;
+    }
+    if (tree.get().isEmpty()) {
+      messenger.sendText(chatId, NO_TOPICS);
+      return;
+    }
+    subscriber.replaceTopicIds(tree.get().rootIds());
+    subscriber.setDialogState(DialogState.IDLE);
+    String names =
+        tree.get().childrenOf(null).stream()
+            .map(TopicNode::name)
+            .reduce((a, b) -> a + ", " + b)
+            .orElse("");
+    messenger.sendText(chatId, "You are now subscribed to all topics: " + names + ".");
+  }
+
   /**
    * Handles a "t:" button press.
    *
@@ -118,6 +141,14 @@ public class TopicSelectionService {
 
   private void navigate(Subscriber subscriber, TopicTree tree, int messageId, String data) {
     long chatId = subscriber.getChatId();
+    if (data.equals(ALL)) {
+      // Toggles: selects every root, or clears the selection if all roots are already selected.
+      Set<Long> roots = tree.rootIds();
+      Set<Long> selected = subscriber.getTopicIds().containsAll(roots) ? Set.of() : roots;
+      subscriber.replaceTopicIds(selected);
+      messenger.edit(chatId, messageId, render(tree, null, selected));
+      return;
+    }
     if (data.startsWith(OPEN)) {
       Long level = level(Long.parseLong(data.substring(OPEN.length())));
       messenger.edit(chatId, messageId, render(tree, level, subscriber.getTopicIds()));
@@ -198,6 +229,10 @@ public class TopicSelectionService {
         row.add(new Button("›", OPEN + node.id()));
       }
       rows.add(row);
+    }
+    if (level == null) {
+      String mark = !selected.isEmpty() && selected.containsAll(tree.rootIds()) ? "✅ " : "";
+      rows.add(List.of(new Button(mark + ALL_TOPICS_LABEL, ALL)));
     }
     List<Button> nav = new ArrayList<>();
     if (level != null) {

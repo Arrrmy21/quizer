@@ -37,6 +37,9 @@ final class Keyboards {
     return List.of(
         List.of(
             new Button("Time zone", CallbackData.SETTINGS_TIME_ZONE),
-            new Button("Time", CallbackData.SETTINGS_TIME)));
+            new Button("Time", CallbackData.SETTINGS_TIME)),
+        List.of(
+            new Button("Topics", CallbackData.SETTINGS_TOPICS),
+            new Button("🌐 All topics", CallbackData.SETTINGS_ALL_TOPICS)));
   }
 }

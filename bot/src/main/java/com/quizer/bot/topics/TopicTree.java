@@ -31,6 +31,12 @@ final class TopicTree {
     }
   }
 
+  Set<Long> rootIds() {
+    Set<Long> ids = new LinkedHashSet<>();
+    roots.forEach(root -> ids.add(root.id()));
+    return ids;
+  }
+
   boolean isEmpty() {
     return roots.isEmpty();
   }

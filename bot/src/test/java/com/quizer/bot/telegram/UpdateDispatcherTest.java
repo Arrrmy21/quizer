@@ -76,6 +76,10 @@ class UpdateDispatcherTest {
     dispatcher.consume(callbackUpdate(7L, "set:time"));
 
     verify(onboarding).settingsChosen(7L, "set:time");
+
+    dispatcher.consume(callbackUpdate(7L, "set:all"));
+
+    verify(onboarding).settingsChosen(7L, "set:all");
   }
 
   @Test

@@ -69,7 +69,9 @@ class TopicSelectionServiceTest {
         .send(
             eq(CHAT),
             argThat(m ->
-                labels(m).containsAll(List.of("Java (5)", "›", "Patterns (2)", "Done"))
+                labels(m)
+                        .containsAll(
+                            List.of("Java (5)", "›", "Patterns (2)", "🌐 All topics", "Done"))
                     && !labels(m).contains("‹ Back")));
   }
 
@@ -82,6 +84,31 @@ class TopicSelectionServiceTest {
     assertThat(topicIds()).containsExactly(4L);
     verify(messenger)
         .edit(eq(CHAT), eq(MESSAGE), argThat(m -> labels(m).contains("✅ Patterns (2)")));
+  }
+
+  @Test
+  void allTopicsSelectsEveryRootAndSecondPressClears() {
+    saveAtTopicStep(false, Set.of(3L));
+
+    selection.handle(CHAT, MESSAGE, "t:a");
+
+    assertThat(topicIds()).containsExactlyInAnyOrder(1L, 4L);
+    verify(messenger)
+        .edit(eq(CHAT), eq(MESSAGE), argThat(m -> labels(m).contains("✅ 🌐 All topics")));
+
+    selection.handle(CHAT, MESSAGE, "t:a");
+
+    assertThat(topicIds()).isEmpty();
+  }
+
+  @Test
+  void allTopicsButtonIsShownOnlyAtTheRoot() {
+    saveAtTopicStep(false, Set.of());
+
+    selection.handle(CHAT, MESSAGE, "t:o:1");
+
+    verify(messenger)
+        .edit(eq(CHAT), eq(MESSAGE), argThat(m -> !labels(m).contains("🌐 All topics")));
   }
 
   @Test

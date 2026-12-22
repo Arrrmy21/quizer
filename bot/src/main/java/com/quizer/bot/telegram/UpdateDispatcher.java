@@ -94,8 +94,7 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
     }
     if (data.startsWith(CallbackData.TIME_ZONE)) {
       onboarding.timeZoneChosen(callback.chatId(), data.substring(CallbackData.TIME_ZONE.length()));
-    } else if (data.equals(CallbackData.SETTINGS_TIME_ZONE)
-        || data.equals(CallbackData.SETTINGS_TIME)) {
+    } else if (data.startsWith(CallbackData.SETTINGS_PREFIX)) {
       onboarding.settingsChosen(callback.chatId(), data);
     } else {
       log.debug("Ignoring unknown callback data '{}'", data);

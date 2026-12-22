@@ -181,6 +181,50 @@ class OnboardingServiceTest {
   }
 
   @Test
+  void settingsOfferTopicButtons() {
+    activeSubscriber();
+
+    onboarding.settings(CHAT);
+
+    verify(messenger)
+        .send(
+            eq(CHAT),
+            argThat(m ->
+                m.keyboard().get(1).stream()
+                    .map(b -> b.callbackData())
+                    .toList()
+                    .equals(
+                        List.of(CallbackData.SETTINGS_TOPICS, CallbackData.SETTINGS_ALL_TOPICS))));
+  }
+
+  @Test
+  void settingsTopicsOpensThePicker() {
+    activeSubscriber();
+
+    onboarding.settingsChosen(CHAT, CallbackData.SETTINGS_TOPICS);
+
+    assertThat(state()).isEqualTo(DialogState.AWAIT_TOPICS);
+    verify(messenger).send(eq(CHAT), argThat(m -> m.text().startsWith("Choose topics")));
+  }
+
+  @Test
+  void settingsAllTopicsSubscribesToEveryRootTopic() {
+    when(backend.topics())
+        .thenReturn(
+            List.of(
+                new TopicNode(1, "Junior", 3, List.of(new TopicNode(4, "OOP", 3, List.of()))),
+                new TopicNode(2, "Senior", 2, List.of())));
+    activeSubscriber();
+
+    onboarding.settingsChosen(CHAT, CallbackData.SETTINGS_ALL_TOPICS);
+
+    Subscriber s = subscribers.findById(CHAT).orElseThrow();
+    assertThat(s.getTopicIds()).containsExactlyInAnyOrder(1L, 2L);
+    assertThat(s.getDialogState()).isEqualTo(DialogState.IDLE);
+    verify(messenger).sendText(eq(CHAT), contains("all topics: Junior, Senior"));
+  }
+
+  @Test
   void settingsRequireFinishedOnboarding() {
     onboarding.start(CHAT, "alice");
     clearInvocations(messenger);

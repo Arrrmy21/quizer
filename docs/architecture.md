@@ -97,7 +97,11 @@ Subscriber lifecycle (bot):
   topic sets `active = true` and computes `next_send_at`.
 - `/settings` (only when `active`) lets the user change time zone or time; because `active` is
   true, each step returns to `IDLE` and recomputes `next_send_at` instead of continuing onboarding.
-- `/topics` reopens topic selection; "Done" requires at least one selected topic.
+- `/topics` reopens topic selection; "Done" requires at least one selected topic. The top level of
+  the picker has an "All topics" toggle that selects every root topic (or clears the selection).
+- `/settings` also offers "Topics" (opens the picker) and "All topics" (selects every root topic at
+  once). "All topics" stores the root topics that exist at that moment; questions added under them
+  later are included, new root topics are not.
 - `/stop`, or Telegram reporting that the user blocked the bot, deletes the subscriber and its
   topics. `/start` sets everything up again.
 

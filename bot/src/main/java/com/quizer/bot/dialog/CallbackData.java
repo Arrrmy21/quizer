@@ -6,6 +6,9 @@ public final class CallbackData {
   public static final String TIME_ZONE = "tz:";
   public static final String SETTINGS_TIME_ZONE = "set:tz";
   public static final String SETTINGS_TIME = "set:time";
+  public static final String SETTINGS_TOPICS = "set:topics";
+  public static final String SETTINGS_ALL_TOPICS = "set:all";
+  public static final String SETTINGS_PREFIX = "set:";
 
   private CallbackData() {}
 }

@@ -105,6 +105,10 @@ public class OnboardingService {
     } else if (CallbackData.SETTINGS_TIME.equals(choice)) {
       subscriber.setDialogState(DialogState.AWAIT_TIME);
       messenger.sendText(chatId, BotTexts.ASK_TIME);
+    } else if (CallbackData.SETTINGS_TOPICS.equals(choice)) {
+      topicSelection.begin(subscriber);
+    } else if (CallbackData.SETTINGS_ALL_TOPICS.equals(choice)) {
+      topicSelection.selectAll(subscriber);
     }
   }
 
