@@ -2,6 +2,7 @@ package com.quizer.bot.quiz;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -11,11 +12,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.quizer.bot.backend.BackendClient;
 import com.quizer.bot.backend.BackendDtos.QuizQuestion;
 import com.quizer.bot.backend.BackendUnavailableException;
+import com.quizer.bot.stats.StatsService;
 import com.quizer.bot.telegram.BotMessenger;
 import com.quizer.bot.telegram.TelegramSendException;
 import java.util.List;
@@ -34,8 +37,9 @@ class AnswerServiceTest {
 
   private final BackendClient backend = mock(BackendClient.class);
   private final BotMessenger messenger = mock(BotMessenger.class);
+  private final StatsService stats = mock(StatsService.class);
   private final AnswerService service =
-      new AnswerService(backend, messenger, new QuizMessages(RandomGenerator.getDefault()));
+      new AnswerService(backend, messenger, new QuizMessages(RandomGenerator.getDefault()), stats);
 
   @Test
   void correctAnswerEditsMessageWithVerdictAndExplanation() {
@@ -50,10 +54,42 @@ class AnswerServiceTest {
             eq(MESSAGE),
             argThat(m ->
                 m.html()
-                    && m.keyboard().isEmpty()
+                    && m.keyboard().equals(NextQuestionService.keyboard())
                     && m.text().contains("<b>B.</b> Visibility ✅")
                     && m.text().contains("✅ <b>Correct!</b>")
                     && m.text().contains("💡 <b>Explanation</b>\nVisibility.")));
+  }
+
+  @Test
+  void recordsCorrectAndWrongAnswers() {
+    when(backend.question(7)).thenReturn(Optional.of(QUESTION));
+
+    service.handle(CHAT, MESSAGE, callback(1));
+    service.handle(CHAT, MESSAGE + 1, callback(2));
+
+    verify(stats).record(CHAT, MESSAGE, QUESTION, true);
+    verify(stats).record(CHAT, MESSAGE + 1, QUESTION, false);
+  }
+
+  @Test
+  void doubleTapIsNotRecordedAgain() {
+    when(backend.question(7)).thenReturn(Optional.of(QUESTION));
+    doThrow(new TelegramSendException("Bad Request: message is not modified", 400, null, null))
+        .when(messenger)
+        .edit(eq(CHAT), eq(MESSAGE), any());
+
+    service.handle(CHAT, MESSAGE, callback(1));
+
+    verifyNoInteractions(stats);
+  }
+
+  @Test
+  void statsFailureDoesNotAffectTheAnswer() {
+    when(backend.question(7)).thenReturn(Optional.of(QUESTION));
+    when(stats.record(anyLong(), anyInt(), any(), anyBoolean()))
+        .thenThrow(new IllegalStateException("db down"));
+
+    assertThat(service.handle(CHAT, MESSAGE, callback(1))).isNull();
   }
 
   @Test
@@ -125,7 +161,12 @@ class AnswerServiceTest {
     service.handle(CHAT, MESSAGE, callback(1));
 
     verify(messenger).edit(eq(CHAT), eq(MESSAGE), argThat(m -> !m.text().contains("Explanation")));
-    verify(messenger).send(eq(CHAT), argThat(m -> m.text().startsWith("💡 <b>Explanation</b>")));
+    verify(messenger)
+        .send(
+            eq(CHAT),
+            argThat(m ->
+                m.text().startsWith("💡 <b>Explanation</b>")
+                    && m.keyboard().equals(NextQuestionService.keyboard())));
   }
 
   @Test

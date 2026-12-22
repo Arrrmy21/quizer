@@ -40,6 +40,7 @@ final class Keyboards {
             new Button("Time", CallbackData.SETTINGS_TIME)),
         List.of(
             new Button("Topics", CallbackData.SETTINGS_TOPICS),
-            new Button("🌐 All topics", CallbackData.SETTINGS_ALL_TOPICS)));
+            new Button("🌐 All topics", CallbackData.SETTINGS_ALL_TOPICS)),
+        List.of(new Button("📊 Stats", CallbackData.SETTINGS_STATS)));
   }
 }

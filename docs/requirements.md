@@ -51,7 +51,7 @@ external script through a JSON import endpoint. All components run in Docker.
 - **Latency**: no strict targets; bot replies within a few seconds; daily delivery within ~1 minute of the chosen time.
 - **Availability**: best effort, single server; services restart automatically after crash/reboot.
 - **Data retention**: questions kept indefinitely; bot user settings are deleted when the user sends
-  `/stop` or blocks the bot. No answer history/score is stored.
+  `/stop` or blocks the bot, together with their answer history (used for `/stats`).
 - **Backups**: DigitalOcean droplet backups enabled; manual `pg_dump` export documented.
 - **Compliance**: none specific. Only Telegram chat ID, username and settings are stored.
 
@@ -70,7 +70,8 @@ external script through a JSON import endpoint. All components run in Docker.
 - **Stack**: Java (backend and bot), React (admin panel).
 
 ## Non-Goals
-- Scores, statistics, streaks, spaced repetition, answer history.
+- Streaks, leaderboards, spaced repetition. (Per-user statistics and answer history were added
+  later, see ADR-0007.)
 - Multiple admins, roles, or admin user management.
 - A user-facing web app (users interact only through Telegram).
 - Question types other than single-choice (1 correct + 2–3 wrong).

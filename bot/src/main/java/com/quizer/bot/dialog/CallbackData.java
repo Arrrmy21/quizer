@@ -8,6 +8,7 @@ public final class CallbackData {
   public static final String SETTINGS_TIME = "set:time";
   public static final String SETTINGS_TOPICS = "set:topics";
   public static final String SETTINGS_ALL_TOPICS = "set:all";
+  public static final String SETTINGS_STATS = "set:stats";
   public static final String SETTINGS_PREFIX = "set:";
 
   private CallbackData() {}

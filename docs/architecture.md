@@ -37,6 +37,7 @@ erDiagram
   TOPIC ||--o{ QUESTION : contains
   QUESTION ||--|{ ANSWER_OPTION : has
   SUBSCRIBER ||--o{ SUBSCRIBER_TOPIC : selects
+  SUBSCRIBER ||--o{ ANSWER : gives
 
   TOPIC {
     bigint id PK
@@ -74,10 +75,19 @@ erDiagram
     bigint chat_id FK
     bigint topic_id "backend topic id, no cross-schema FK"
   }
+  ANSWER {
+    bigint id PK
+    bigint chat_id FK "on delete cascade"
+    int message_id "unique with chat_id: first tap only"
+    bigint question_id "backend question id, no cross-schema FK"
+    varchar question_text "plain snippet, max 200"
+    boolean correct
+    timestamptz answered_at
+  }
 ```
 
 `TOPIC`, `QUESTION`, `ANSWER_OPTION` live in schema `quiz` (owned by backend).
-`SUBSCRIBER`, `SUBSCRIBER_TOPIC` live in schema `bot` (owned by bot). The bot never touches `quiz`
+`SUBSCRIBER`, `SUBSCRIBER_TOPIC`, `ANSWER` live in schema `bot` (owned by bot). The bot never touches `quiz`
 tables; it references topics by ID only. Unknown/deleted topic IDs are ignored by the backend.
 
 Invariants (enforced in the backend service layer):
@@ -102,8 +112,11 @@ Subscriber lifecycle (bot):
 - `/settings` also offers "Topics" (opens the picker) and "All topics" (selects every root topic at
   once). "All topics" stores the root topics that exist at that moment; questions added under them
   later are included, new root topics are not.
-- `/stop`, or Telegram reporting that the user blocked the bot, deletes the subscriber and its
-  topics. `/start` sets everything up again.
+- `/stop`, or Telegram reporting that the user blocked the bot, deletes the subscriber, its
+  topics and its answer history. `/start` sets everything up again.
+- Answers (ADR-0007): the first tap on each question message is stored in `answer`; `/stats`
+  shows all-time, this/last calendar week (Monday start) and this/last calendar month in the
+  subscriber's time zone, plus the 10 most recent answers.
 
 ### Storage Decisions
 | Store | Technology | Rationale |
@@ -163,12 +176,14 @@ Sends a random question from the subscriber's topics immediately; `next_send_at`
 | `/start` | Create subscriber (or restart onboarding), run onboarding: time zone → time → topics |
 | `/settings` | Change time zone or daily time (see Subscriber lifecycle) |
 | `/topics` | Re-open topic selection |
-| `/stop` | Delete subscriber and its topic selection |
+| `/stats` (also `/settings` → "📊 Stats") | Correct / answered and % for all time, this and last week, this and last month; 10 most recent answers |
+| `/stop` | Delete subscriber, its topic selection and answer history |
 | Time zone step | Inline buttons with common zones + free-text IANA id (validated with `ZoneId.of`) |
 | Time step | Free text `HH:mm` |
 | Topic step | Inline keyboard to navigate the tree and toggle nodes (✓); selecting a node includes descendants; "Done" button (requires ≥ 1 topic) |
 | Daily question | Message body: question text + shuffled options labeled A–D (full text); inline buttons `A`–`D` |
-| Answer button | Callback data `a:{questionId}:{version}:{order}:{chosen}` — `order` lists option positions in display order (e.g. `2013`), `chosen` is the pressed display index; bot fetches the question; if `404` → "This question was removed"; if `version` differs → "This question was changed". Otherwise marks chosen/correct option and adds the explanation by editing the message if the result fits in 4096 characters, else sends the explanation as a follow-up message |
+| Answer button | Callback data `a:{questionId}:{version}:{order}:{chosen}` — `order` lists option positions in display order (e.g. `2013`), `chosen` is the pressed display index; bot fetches the question; if `404` → "This question was removed"; if `version` differs → "This question was changed". Otherwise marks chosen/correct option and adds the explanation by editing the message if the result fits in 4096 characters, else sends the explanation as a follow-up message. The answer is recorded for `/stats`, and a "➡️ Next question" button is put on the last message |
+| Next question button | Callback data `next`; removes the button from that message, then sends a new random question from the subscriber's topics as a new message (schedule unchanged). A second tap is ignored; on failure the button is restored |
 
 ## Communication Patterns
 - **admin-ui → backend**: synchronous HTTP via nginx reverse proxy (`/api/*`). Browser handles
@@ -247,3 +262,4 @@ Sends a random question from the subscriber's topics immediately; `next_send_at`
 - [ADR-0004](adr/0004-telegram-library.md) — TelegramBots core modules with long polling, no Spring starter
 - [ADR-0005](adr/0005-markdown-rendering.md) — Store Markdown; render to Telegram HTML in the bot
 - [ADR-0006](adr/0006-admin-access.md) — Admin access via SSH tunnel + HTTP Basic; HTTPS deferred
+- [ADR-0007](adr/0007-answer-statistics.md) — Store answers in the bot schema for `/stats`; first tap per message counts

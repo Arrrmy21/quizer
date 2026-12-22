@@ -185,7 +185,7 @@ public class TopicSelectionService {
       text =
           "All set! You will get one question every day at %s (%s). First question: %s.\n\n"
                   .formatted(subscriber.getSendTime(), subscriber.getZoneId().getId(), first)
-              + "Use /settings, /topics or /stop to change things later.";
+              + "Use /settings, /topics or /stop to change things later, /stats to see your results.";
     }
     String topics =
         selected.stream().map(tree::path).sorted().reduce((a, b) -> a + ", " + b).orElse("");

@@ -4,6 +4,7 @@ import java.util.List;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.ParseMode;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageReplyMarkup;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
@@ -56,6 +57,19 @@ public class TelegramBotMessenger implements BotMessenger {
       method.setText(text);
     }
     execute(() -> client.execute(method), "answer callback");
+  }
+
+  @Override
+  public void editKeyboard(long chatId, int messageId, List<List<Button>> keyboard) {
+    EditMessageReplyMarkup method =
+        EditMessageReplyMarkup.builder()
+            .chatId(String.valueOf(chatId))
+            .messageId(messageId)
+            .build();
+    if (!keyboard.isEmpty()) {
+      method.setReplyMarkup(markup(keyboard));
+    }
+    execute(() -> client.execute(method), "edit keyboard in chat " + chatId);
   }
 
   private static InlineKeyboardMarkup markup(List<List<Button>> rows) {

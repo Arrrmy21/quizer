@@ -4,6 +4,7 @@ import com.quizer.bot.backend.BackendClient;
 import com.quizer.bot.backend.BackendDtos.QuizOption;
 import com.quizer.bot.backend.BackendDtos.QuizQuestion;
 import com.quizer.bot.backend.BackendUnavailableException;
+import com.quizer.bot.stats.StatsService;
 import com.quizer.bot.telegram.BotMessenger;
 import com.quizer.bot.telegram.OutgoingMessage;
 import com.quizer.bot.telegram.TelegramSendException;
@@ -28,11 +29,14 @@ public class AnswerService {
   private final BackendClient backend;
   private final BotMessenger messenger;
   private final QuizMessages messages;
+  private final StatsService stats;
 
-  public AnswerService(BackendClient backend, BotMessenger messenger, QuizMessages messages) {
+  public AnswerService(
+      BackendClient backend, BotMessenger messenger, QuizMessages messages, StatsService stats) {
     this.backend = backend;
     this.messenger = messenger;
     this.messages = messages;
+    this.stats = stats;
   }
 
   /**
@@ -71,7 +75,18 @@ public class AnswerService {
       log.warn("Failed to show answer in chat {}: {}", chatId, e.getMessage());
       return TRY_AGAIN;
     }
+    try {
+      stats.record(chatId, messageId, question, isCorrect(question, answer));
+    } catch (RuntimeException e) {
+      // The answer is already shown; losing one statistics row must not bother the user.
+      log.error("Failed to record answer in chat {}", chatId, e);
+    }
     return null;
+  }
+
+  private static boolean isCorrect(QuizQuestion question, AnswerCallback answer) {
+    int chosen = answer.chosenPosition();
+    return question.options().stream().anyMatch(o -> o.position() == chosen && o.correct());
   }
 
   /** The callback's order must be a permutation of the question's option positions. */
@@ -86,20 +101,23 @@ public class AnswerService {
     String body = messages.answered(question, answer);
     String explanation = messages.explanation(question);
     String combined = body + "\n\n" + explanation;
+    // The Next button goes on the last message, below the explanation.
+    var next = NextQuestionService.keyboard();
     if (combined.length() <= QuizMessages.MAX_TEXT_LENGTH) {
-      messenger.edit(chatId, messageId, OutgoingMessage.html(combined, List.of()));
+      messenger.edit(chatId, messageId, OutgoingMessage.html(combined, next));
       return;
     }
     // Explanation first: if it fails, the buttons are still there to try again.
     if (explanation.length() <= QuizMessages.MAX_TEXT_LENGTH) {
-      messenger.send(chatId, OutgoingMessage.html(explanation, List.of()));
+      messenger.send(chatId, OutgoingMessage.html(explanation, next));
     } else {
       // Too long for one message: send the Markdown source as plain text in chunks.
       String source = question.explanation();
       for (int i = 0; i < source.length(); i += QuizMessages.MAX_TEXT_LENGTH) {
-        String chunk =
-            source.substring(i, Math.min(source.length(), i + QuizMessages.MAX_TEXT_LENGTH));
-        messenger.send(chatId, OutgoingMessage.plain(chunk));
+        int end = Math.min(source.length(), i + QuizMessages.MAX_TEXT_LENGTH);
+        boolean last = end == source.length();
+        messenger.send(
+            chatId, new OutgoingMessage(source.substring(i, end), false, last ? next : List.of()));
       }
     }
     messenger.edit(chatId, messageId, OutgoingMessage.html(body, List.of()));

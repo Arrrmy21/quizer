@@ -4,6 +4,8 @@ import com.quizer.bot.dialog.CallbackData;
 import com.quizer.bot.dialog.OnboardingService;
 import com.quizer.bot.quiz.AnswerCallback;
 import com.quizer.bot.quiz.AnswerService;
+import com.quizer.bot.quiz.NextQuestionService;
+import com.quizer.bot.stats.StatsService;
 import com.quizer.bot.topics.TopicSelectionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,16 +25,22 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
   private final OnboardingService onboarding;
   private final TopicSelectionService topicSelection;
   private final AnswerService answers;
+  private final NextQuestionService nextQuestion;
+  private final StatsService stats;
   private final BotMessenger messenger;
 
   public UpdateDispatcher(
       OnboardingService onboarding,
       TopicSelectionService topicSelection,
       AnswerService answers,
+      NextQuestionService nextQuestion,
+      StatsService stats,
       BotMessenger messenger) {
     this.onboarding = onboarding;
     this.topicSelection = topicSelection;
     this.answers = answers;
+    this.nextQuestion = nextQuestion;
+    this.stats = stats;
     this.messenger = messenger;
   }
 
@@ -57,6 +65,7 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
       case "/start" -> onboarding.start(chatId, username(message.getFrom()));
       case "/settings" -> onboarding.settings(chatId);
       case "/topics" -> onboarding.topics(chatId);
+      case "/stats" -> stats.show(chatId);
       case "/stop" -> onboarding.stop(chatId);
       default -> onboarding.text(chatId, text);
     }
@@ -89,11 +98,16 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
     if (data.startsWith(AnswerCallback.PREFIX)) {
       return answers.handle(callback.chatId(), callback.messageId(), data);
     }
+    if (data.equals(NextQuestionService.CALLBACK)) {
+      return nextQuestion.handle(callback.chatId(), callback.messageId());
+    }
     if (data.startsWith(TopicSelectionService.PREFIX)) {
       return topicSelection.handle(callback.chatId(), callback.messageId(), data);
     }
     if (data.startsWith(CallbackData.TIME_ZONE)) {
       onboarding.timeZoneChosen(callback.chatId(), data.substring(CallbackData.TIME_ZONE.length()));
+    } else if (data.equals(CallbackData.SETTINGS_STATS)) {
+      stats.show(callback.chatId());
     } else if (data.startsWith(CallbackData.SETTINGS_PREFIX)) {
       onboarding.settingsChosen(callback.chatId(), data);
     } else {

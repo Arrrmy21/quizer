@@ -17,18 +17,19 @@ final class BotTexts {
   static final String USE_TOPIC_BUTTONS =
       "Use the buttons above to choose topics, then press Done.";
   static final String ALREADY_SUBSCRIBED =
-      "You are already subscribed. Use /settings to change the time, /topics to change topics"
-          + " or /stop to unsubscribe.";
+      "You are already subscribed. Use /settings to change the time, /topics to change topics,"
+          + " /stats to see your results or /stop to unsubscribe.";
   static final String HELP =
       """
       Commands:
       /settings - change time zone or time
       /topics - change topics
+      /stats - your results and recent answers
       /stop - unsubscribe\
       """;
   static final String NOT_SUBSCRIBED = "Send /start to subscribe.";
   static final String FINISH_SETUP_FIRST = "Finish the setup first: send /start.";
-  static final String SETTINGS = "What do you want to change?";
+  static final String SETTINGS = "What do you want to change or see?";
   static final String SAVED_NEXT_QUESTION = "Saved. Next question: %s.";
   static final String STOPPED =
       "You are unsubscribed and your settings are deleted. Send /start any time to subscribe"

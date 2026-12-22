@@ -8,6 +8,8 @@ import static org.mockito.Mockito.when;
 
 import com.quizer.bot.dialog.OnboardingService;
 import com.quizer.bot.quiz.AnswerService;
+import com.quizer.bot.quiz.NextQuestionService;
+import com.quizer.bot.stats.StatsService;
 import com.quizer.bot.topics.TopicSelectionService;
 import org.junit.jupiter.api.Test;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
@@ -21,9 +23,11 @@ class UpdateDispatcherTest {
   private final OnboardingService onboarding = mock(OnboardingService.class);
   private final TopicSelectionService topicSelection = mock(TopicSelectionService.class);
   private final AnswerService answers = mock(AnswerService.class);
+  private final NextQuestionService nextQuestion = mock(NextQuestionService.class);
+  private final StatsService stats = mock(StatsService.class);
   private final BotMessenger messenger = mock(BotMessenger.class);
   private final UpdateDispatcher dispatcher =
-      new UpdateDispatcher(onboarding, topicSelection, answers, messenger);
+      new UpdateDispatcher(onboarding, topicSelection, answers, nextQuestion, stats, messenger);
 
   @Test
   void routesCommandsIncludingBotNameSuffix() {
@@ -36,6 +40,24 @@ class UpdateDispatcherTest {
     verify(onboarding).settings(7L);
     verify(onboarding).topics(7L);
     verify(onboarding).stop(7L);
+  }
+
+  @Test
+  void routesStatsCommandAndSettingsButton() {
+    dispatcher.consume(textUpdate(7L, "/stats"));
+    dispatcher.consume(callbackUpdate(7L, "set:stats"));
+
+    verify(stats, org.mockito.Mockito.times(2)).show(7L);
+    verify(onboarding, org.mockito.Mockito.never()).settingsChosen(7L, "set:stats");
+  }
+
+  @Test
+  void routesNextQuestionButton() {
+    when(nextQuestion.handle(7L, 55)).thenReturn("Try again in a moment");
+
+    dispatcher.consume(callbackUpdate(7L, "next"));
+
+    verify(messenger).answerCallback("cb-1", "Try again in a moment");
   }
 
   @Test

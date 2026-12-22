@@ -157,6 +157,7 @@ Requests are limited to 20 MB; split larger imports into batches.
 | Command | Action |
 |---------|--------|
 | `/start` | Subscribe: choose time zone, daily time and topics |
-| `/settings` | Change time zone or time |
-| `/topics` | Change topics |
+| `/settings` | Change time zone, time or topics; see stats |
+| `/topics` | Change topics (or "🌐 All topics") |
+| `/stats` | Your % of correct answers (all time, this/last week, this/last month) and recent answers |
 | `/stop` | Unsubscribe and delete your settings |
