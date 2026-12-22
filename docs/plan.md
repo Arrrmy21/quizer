@@ -14,7 +14,7 @@ A task is done only when its tests and linters pass.
 | 005 | Questions CRUD | backend (Java) | 004 | done |
 | 006 | Bulk import | backend (Java) | 005 | done |
 | 007 | Internal API | backend (Java) | 005 | done |
-| 008 | Admin UI: topic tree screen | admin-ui (React) | 004 | todo |
+| 008 | Admin UI: topic tree screen | admin-ui (React) | 004 | done |
 | 009 | Admin UI: question screens | admin-ui (React) | 005, 008 | todo |
 | 010 | Bot: subscribers and onboarding | bot (Java) | 002 | todo |
 | 011 | Bot: topic selection | bot (Java) | 007, 010 | todo |
@@ -100,10 +100,10 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: admin-ui (React)
 **Dependencies**: 004
 **Acceptance criteria**:
-- [ ] API client sends `X-Requested-With` and JSON content type; Basic auth handled by the browser
-- [ ] Tree view with add child/root, rename, move (choose new parent), delete
-- [ ] Problem Details errors shown to the user (e.g. 409 on delete)
-- [ ] Vitest tests for the API client and tree component; `npm run lint` (oxlint) passes; `npm run build` passes
+- [x] API client sends `X-Requested-With` and JSON content type; Basic auth handled by the browser
+- [x] Tree view with add child/root, rename, move (choose new parent), delete
+- [x] Problem Details errors shown to the user (e.g. 409 on delete)
+- [x] Vitest tests for the API client and tree component; `npm run lint` (oxlint) passes; `npm run build` passes
 
 ### Task 009: Admin UI — question screens
 **Service**: admin-ui (React)
