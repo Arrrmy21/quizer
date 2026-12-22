@@ -15,7 +15,7 @@ A task is done only when its tests and linters pass.
 | 006 | Bulk import | backend (Java) | 005 | done |
 | 007 | Internal API | backend (Java) | 005 | done |
 | 008 | Admin UI: topic tree screen | admin-ui (React) | 004 | done |
-| 009 | Admin UI: question screens | admin-ui (React) | 005, 008 | todo |
+| 009 | Admin UI: question screens | admin-ui (React) | 005, 008 | done |
 | 010 | Bot: subscribers and onboarding | bot (Java) | 002 | todo |
 | 011 | Bot: topic selection | bot (Java) | 007, 010 | todo |
 | 012 | Bot: daily scheduler | bot (Java) | 011 | todo |
@@ -109,11 +109,11 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: admin-ui (React)
 **Dependencies**: 005, 008
 **Acceptance criteria**:
-- [ ] Question list with topic filter (incl. descendants), text search, paging
-- [ ] Create/edit form: topic picker, Markdown text and explanation with live preview, 3–4 options with one correct
-- [ ] Client-side validation mirrors backend rules; server errors shown per field
-- [ ] Delete with confirmation
-- [ ] Vitest tests for form validation; lint (oxlint) and build pass
+- [x] Question list with topic filter (incl. descendants), text search, paging
+- [x] Create/edit form: topic picker, Markdown text and explanation with live preview, 3–4 options with one correct
+- [x] Client-side validation mirrors backend rules; server errors shown per field
+- [x] Delete with confirmation
+- [x] Vitest tests for form validation; lint (oxlint) and build pass
 
 ### Task 010: Bot — subscribers and onboarding
 **Service**: bot (Java)
