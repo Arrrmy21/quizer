@@ -62,6 +62,29 @@ describe('QuestionsPage', () => {
     expect(questionsApi.searchQuestions).toHaveBeenCalledTimes(2)
   })
 
+  it('steps back when deleting the last question of the last page', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.mocked(questionsApi.deleteQuestion).mockResolvedValue(undefined)
+    const first = { id: 10, topicId: 1, text: 'What is JVM?', updatedAt: '2026-01-01T00:00:00Z' }
+    const second = { id: 11, topicId: 1, text: 'What is GC?', updatedAt: '2026-01-01T00:00:00Z' }
+    vi.mocked(questionsApi.searchQuestions).mockImplementation(async ({ page: requested }) => {
+      const deleted = vi.mocked(questionsApi.deleteQuestion).mock.calls.length > 0
+      if (requested === 1) {
+        return deleted ? page([], 1, 1) : page([second], 1, 2)
+      }
+      return page([first], 0, deleted ? 1 : 2)
+    })
+    render(<QuestionsPage />)
+    await screen.findByText('What is JVM?')
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText('What is GC?')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('What is JVM?')).toBeInTheDocument()
+    expect(questionsApi.searchQuestions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0 }))
+  })
+
   it('opens the editor with the loaded question', async () => {
     vi.mocked(questionsApi.getQuestion).mockResolvedValue({
       id: 10,

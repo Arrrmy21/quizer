@@ -66,9 +66,15 @@ export function QuestionsPage() {
       size: PAGE_SIZE,
     })
       .then((r) => {
-        if (!cancelled) {
-          setResult(r)
+        if (cancelled) {
+          return
         }
+        if (r.content.length === 0 && page > 0) {
+          // The page emptied (e.g. its last question was deleted): show the last page that exists.
+          setPage(Math.max(0, r.totalPages - 1))
+          return
+        }
+        setResult(r)
       })
       .catch((e: unknown) => {
         if (!cancelled) {
