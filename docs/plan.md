@@ -9,7 +9,7 @@ A task is done only when its tests and linters pass.
 |----|-------|-----------------|--------------|--------|
 | 001 | Repo setup: AGENTS.md and CLAUDE.md | — | — | done |
 | 002 | Walking skeleton | all | 001 | done |
-| 003 | Admin security and error handling | backend (Java) | 002 | todo |
+| 003 | Admin security and error handling | backend (Java) | 002 | done |
 | 004 | Topic tree | backend (Java) | 003 | todo |
 | 005 | Questions CRUD | backend (Java) | 004 | todo |
 | 006 | Bulk import | backend (Java) | 005 | todo |
@@ -50,11 +50,11 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Dependencies**: 002
 **Description**: Protect the admin API as described in ADR-0006 and set up uniform error responses.
 **Acceptance criteria**:
-- [ ] `/api/admin/**` requires HTTP Basic with credentials from `ADMIN_USERNAME`/`ADMIN_PASSWORD`
-- [ ] Admin requests without `X-Requested-With: XMLHttpRequest` → `403`; non-JSON bodies → `415`
-- [ ] `/internal/**` and `/actuator/health` are open
-- [ ] Global handler returns RFC 9457 Problem Details for 400 (with field errors), 404, 409
-- [ ] Tests cover 401, 403, 415 and a successful authenticated request
+- [x] `/api/admin/**` requires HTTP Basic with credentials from `ADMIN_USERNAME`/`ADMIN_PASSWORD`
+- [x] Admin requests without `X-Requested-With: XMLHttpRequest` → `403`; non-JSON bodies → `415`
+- [x] `/internal/**` and `/actuator/health` are open
+- [x] Global handler returns RFC 9457 Problem Details for 400 (with field errors), 404, 409
+- [x] Tests cover 401, 403, 415 and a successful authenticated request
 
 ### Task 004: Topic tree
 **Service**: backend (Java)

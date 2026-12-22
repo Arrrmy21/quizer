@@ -24,6 +24,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/quizer
       DB_USERNAME: quiz_app
       DB_PASSWORD: ${QUIZ_DB_PASSWORD}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
     depends_on:
       postgres:
         condition: service_healthy

@@ -13,6 +13,10 @@ spring:
     # No migrations exist until the first domain table is added (task 004).
     fail-on-missing-locations: false
 
+admin:
+  username: ${ADMIN_USERNAME:}
+  password: ${ADMIN_PASSWORD:}
+
 management:
   endpoints:
     web:
