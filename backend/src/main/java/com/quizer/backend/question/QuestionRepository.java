@@ -15,6 +15,8 @@ public interface QuestionRepository
 
   boolean existsByTopicId(Long topicId);
 
+  boolean existsByTopicIdAndText(Long topicId, String text);
+
   @Query("SELECT q.topicId AS topicId, count(q) AS count FROM Question q GROUP BY q.topicId")
   List<TopicQuestionCount> countPerTopic();
 

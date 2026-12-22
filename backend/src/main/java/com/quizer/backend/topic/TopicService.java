@@ -77,6 +77,27 @@ public class TopicService {
     topics.delete(topic);
   }
 
+  /**
+   * Resolves a path like {@code "Java/Concurrency"} to its last topic, creating missing topics on
+   * the way. Segments are trimmed and matched exactly (case-sensitive).
+   */
+  @Transactional
+  public Topic findOrCreatePath(String path) {
+    if (path == null || path.isBlank()) {
+      throw new InvalidRequestException("topicPath", "must not be blank");
+    }
+    Topic current = null;
+    for (String segment : path.split(PATH_SEPARATOR, -1)) {
+      String name = normalizeSegment(segment);
+      Long parentId = current == null ? null : current.getId();
+      current =
+          topics
+              .findByParentIdAndName(parentId, name)
+              .orElseGet(() -> topics.saveAndFlush(new Topic(parentId, name, Instant.now(clock))));
+    }
+    return current;
+  }
+
   @Transactional(readOnly = true)
   public Topic get(long id) {
     return topics
@@ -98,6 +119,14 @@ public class TopicService {
       throw new InvalidRequestException("name", "must not contain '" + PATH_SEPARATOR + "'");
     }
     return name;
+  }
+
+  private static String normalizeSegment(String segment) {
+    try {
+      return normalizeName(segment);
+    } catch (InvalidRequestException e) {
+      throw new InvalidRequestException("topicPath", "segment '" + segment + "' " + e.getMessage());
+    }
   }
 
   private List<TopicNode> buildNodes(

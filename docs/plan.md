@@ -12,7 +12,7 @@ A task is done only when its tests and linters pass.
 | 003 | Admin security and error handling | backend (Java) | 002 | done |
 | 004 | Topic tree | backend (Java) | 003 | done |
 | 005 | Questions CRUD | backend (Java) | 004 | done |
-| 006 | Bulk import | backend (Java) | 005 | todo |
+| 006 | Bulk import | backend (Java) | 005 | done |
 | 007 | Internal API | backend (Java) | 005 | todo |
 | 008 | Admin UI: topic tree screen | admin-ui (React) | 004 | todo |
 | 009 | Admin UI: question screens | admin-ui (React) | 005, 008 | todo |
@@ -81,11 +81,11 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: backend (Java)
 **Dependencies**: 005
 **Acceptance criteria**:
-- [ ] `POST /api/admin/questions/import` accepts a JSON array per architecture.md
-- [ ] Missing topics along `topicPath` are created (segments trimmed, exact match)
-- [ ] Items with existing trimmed text in the same topic are skipped
-- [ ] Each item validated and saved independently; response `{created, skipped, errors:[{index, message}]}`
-- [ ] Re-running the same import creates nothing new (test)
+- [x] `POST /api/admin/questions/import` accepts a JSON array per architecture.md
+- [x] Missing topics along `topicPath` are created (segments trimmed, exact match)
+- [x] Items with existing trimmed text in the same topic are skipped
+- [x] Each item validated and saved independently; response `{created, skipped, errors:[{index, message}]}`
+- [x] Re-running the same import creates nothing new (test)
 
 ### Task 007: Internal API
 **Service**: backend (Java)

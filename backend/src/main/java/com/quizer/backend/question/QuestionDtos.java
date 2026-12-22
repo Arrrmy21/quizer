@@ -24,6 +24,22 @@ public final class QuestionDtos {
 
   public record OptionRequest(@NotBlank String text, boolean correct) {}
 
+  /** One item of a bulk import; the topic is referenced by path, e.g. "Java/Concurrency". */
+  public record ImportItem(
+      @NotBlank String topicPath,
+      @NotBlank String text,
+      @NotBlank String explanation,
+      @NotNull
+          @Size(
+              min = QuestionService.MIN_OPTIONS,
+              max = QuestionService.MAX_OPTIONS,
+              message = "must have 3 or 4 options")
+          List<@Valid @NotNull OptionRequest> options) {}
+
+  public record ImportError(int index, String message) {}
+
+  public record ImportResult(int created, int skipped, List<ImportError> errors) {}
+
   public record OptionResponse(int position, String text, boolean correct) {
 
     static OptionResponse from(AnswerOption option) {

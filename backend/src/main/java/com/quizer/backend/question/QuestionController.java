@@ -1,6 +1,8 @@
 package com.quizer.backend.question;
 
 import com.quizer.backend.common.PageResponse;
+import com.quizer.backend.question.QuestionDtos.ImportItem;
+import com.quizer.backend.question.QuestionDtos.ImportResult;
 import com.quizer.backend.question.QuestionDtos.QuestionRequest;
 import com.quizer.backend.question.QuestionDtos.QuestionResponse;
 import com.quizer.backend.question.QuestionDtos.QuestionSummary;
@@ -8,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
+import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
@@ -26,9 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class QuestionController {
 
   private final QuestionService questionService;
+  private final QuestionImportService importService;
 
-  public QuestionController(QuestionService questionService) {
+  public QuestionController(QuestionService questionService, QuestionImportService importService) {
     this.questionService = questionService;
+    this.importService = importService;
   }
 
   @GetMapping
@@ -53,6 +58,12 @@ public class QuestionController {
     Question question = questionService.create(request);
     return ResponseEntity.created(URI.create("/api/admin/questions/" + question.getId()))
         .body(QuestionResponse.from(question));
+  }
+
+  /** Items are validated and saved one by one; failures are reported, not rolled back together. */
+  @PostMapping("/import")
+  public ImportResult importQuestions(@RequestBody List<ImportItem> items) {
+    return importService.importAll(items);
   }
 
   @PutMapping("/{id}")
