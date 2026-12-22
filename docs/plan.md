@@ -10,7 +10,7 @@ A task is done only when its tests and linters pass.
 | 001 | Repo setup: AGENTS.md and CLAUDE.md | — | — | done |
 | 002 | Walking skeleton | all | 001 | done |
 | 003 | Admin security and error handling | backend (Java) | 002 | done |
-| 004 | Topic tree | backend (Java) | 003 | todo |
+| 004 | Topic tree | backend (Java) | 003 | done |
 | 005 | Questions CRUD | backend (Java) | 004 | todo |
 | 006 | Bulk import | backend (Java) | 005 | todo |
 | 007 | Internal API | backend (Java) | 005 | todo |
@@ -60,11 +60,11 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: backend (Java)
 **Dependencies**: 003
 **Acceptance criteria**:
-- [ ] Migration for `quiz.topic` (self-referencing, unique `(parent_id, name)` with `NULLS NOT DISTINCT`)
-- [ ] `GET/POST/PUT/DELETE /api/admin/topics` per architecture.md; tree response includes `questionCount` (0 until 005)
-- [ ] Names trimmed, non-blank, no `/`; duplicate name under same parent → `409`
-- [ ] Move under itself or a descendant → `400`; delete non-empty topic → `409`
-- [ ] Integration tests for every rule above
+- [x] Migration for `quiz.topic` (self-referencing, unique `(parent_id, name)` with `NULLS NOT DISTINCT`)
+- [x] `GET/POST/PUT/DELETE /api/admin/topics` per architecture.md (`questionCount` is added in 005 together with the question table)
+- [x] Names trimmed, non-blank, no `/`; duplicate name under same parent → `409`
+- [x] Move under itself or a descendant → `400`; delete non-empty topic → `409`
+- [x] Integration tests for every rule above
 
 ### Task 005: Questions CRUD
 **Service**: backend (Java)

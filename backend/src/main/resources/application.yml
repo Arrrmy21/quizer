@@ -10,8 +10,13 @@ spring:
   flyway:
     schemas: quiz
     default-schema: quiz
-    # No migrations exist until the first domain table is added (task 004).
-    fail-on-missing-locations: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: quiz
 
 admin:
   username: ${ADMIN_USERNAME:}
