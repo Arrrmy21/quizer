@@ -20,7 +20,7 @@ A task is done only when its tests and linters pass.
 | 011 | Bot: topic selection | bot (Java) | 007, 010 | done |
 | 012 | Bot: daily scheduler | bot (Java) | 011 | done |
 | 013 | Bot: answer handling | bot (Java) | 012 | done |
-| 014 | Deployment hardening and README | all | 009, 013 | todo |
+| 014 | Deployment hardening and README | all | 009, 013 | done |
 | 015 | (Optional) HTTPS with Caddy | infra | 014 | todo |
 
 ### Task 001: Repo setup
@@ -159,10 +159,10 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: all
 **Dependencies**: 009, 013
 **Acceptance criteria**:
-- [ ] Compose: `mem_limit`s, `-XX:MaxRAMPercentage=75`, healthchecks with tools present in images, `depends_on` with `service_healthy`, `restart: unless-stopped`
-- [ ] nginx: `resolver 127.0.0.11` + variable `proxy_pass`, `client_max_body_size 20m`, SPA fallback
-- [ ] README: local run, droplet setup (≥ 2 GB + swap), SSH tunnel, deploy command, backups/`pg_dump`, separate dev bot token, import script headers
-- [ ] Full stack verified with `docker compose up --build`
+- [x] Compose: `mem_limit`s, `-XX:MaxRAMPercentage=75`, healthchecks with tools present in images, `depends_on` with `service_healthy`, `restart: unless-stopped`
+- [x] nginx: `resolver 127.0.0.11` + variable `proxy_pass`, `client_max_body_size 20m`, SPA fallback
+- [x] README: local run, droplet setup (≥ 2 GB + swap), SSH tunnel, deploy command, backups/`pg_dump`, separate dev bot token, import script headers
+- [x] Full stack verified with `docker compose up --build`
 
 ### Task 015: (Optional) HTTPS with Caddy
 **Service**: infra

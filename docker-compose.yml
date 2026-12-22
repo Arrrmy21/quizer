@@ -1,7 +1,16 @@
+# Docker's default json-file logs grow without limit; rotate them.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
+    mem_limit: 256m
+    logging: *logging
     environment:
       POSTGRES_DB: quizer
       POSTGRES_USER: postgres
@@ -20,6 +29,9 @@ services:
   backend:
     build: ./backend
     restart: unless-stopped
+    # The JVM uses at most 75% of this (-XX:MaxRAMPercentage=75 in the Dockerfile).
+    mem_limit: 384m
+    logging: *logging
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/quizer
       DB_USERNAME: quiz_app
@@ -39,6 +51,8 @@ services:
   bot:
     build: ./bot
     restart: unless-stopped
+    mem_limit: 384m
+    logging: *logging
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/quizer
       DB_USERNAME: bot_app
@@ -59,6 +73,8 @@ services:
   admin-ui:
     build: ./admin-ui
     restart: unless-stopped
+    mem_limit: 64m
+    logging: *logging
     ports:
       # Localhost only: reach it through an SSH tunnel (ADR-0006).
       - "127.0.0.1:8080:80"
