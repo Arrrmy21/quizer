@@ -18,7 +18,7 @@ A task is done only when its tests and linters pass.
 | 009 | Admin UI: question screens | admin-ui (React) | 005, 008 | done |
 | 010 | Bot: subscribers and onboarding | bot (Java) | 002 | done |
 | 011 | Bot: topic selection | bot (Java) | 007, 010 | done |
-| 012 | Bot: daily scheduler | bot (Java) | 011 | todo |
+| 012 | Bot: daily scheduler | bot (Java) | 011 | done |
 | 013 | Bot: answer handling | bot (Java) | 012 | todo |
 | 014 | Deployment hardening and README | all | 009, 013 | todo |
 | 015 | (Optional) HTTPS with Caddy | infra | 014 | todo |
@@ -139,17 +139,17 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: bot (Java)
 **Dependencies**: 011
 **Acceptance criteria**:
-- [ ] Job every minute processes `active AND next_send_at <= now()`
-- [ ] Markdown → Telegram HTML via `commonmark-java` (supported tags only, rest escaped)
-- [ ] Message: question text + shuffled options A–D; buttons `A`–`D` with callback `a:{qid}:{pos}:{ver}`
-- [ ] Error handling per ADR-0003 (abort tick on backend error, delete on 403/chat not found, retry on other errors, advance on no questions)
-- [ ] Unit tests for renderer and each error branch
+- [x] Job every minute processes `active AND next_send_at <= now()`
+- [x] Markdown → Telegram HTML via `commonmark-java` (supported tags only, rest escaped)
+- [x] Message: question text + shuffled options A–D; buttons `A`–`D` with callback `a:{qid}:{ver}:{order}:{chosen}`
+- [x] Error handling per ADR-0003 (abort tick on backend error, delete on 403/chat not found, retry on other errors, advance on no questions)
+- [x] Unit tests for renderer and each error branch
 
 ### Task 013: Bot — answer handling
 **Service**: bot (Java)
 **Dependencies**: 012
 **Acceptance criteria**:
-- [ ] Callback parsed; question fetched; `404` → "This question was removed"; version mismatch → "This question was changed"
+- [ ] Callback `a:{qid}:{ver}:{order}:{chosen}` parsed; question fetched; `404` → "This question was removed"; version mismatch → "This question was changed"
 - [ ] Message edited to mark chosen/correct option and add explanation if ≤ 4096 chars, else follow-up message
 - [ ] Repeated taps on the same message handled gracefully
 - [ ] Backend down → callback answered with "Try again in a moment"

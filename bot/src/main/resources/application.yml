@@ -23,6 +23,10 @@ backend:
   connect-timeout: 2s
   read-timeout: 5s
 
+quiz:
+  scheduler-enabled: ${QUIZ_SCHEDULER_ENABLED:true}
+  tick: 60s
+
 telegram:
   token: ${TELEGRAM_BOT_TOKEN:}
   polling-enabled: ${TELEGRAM_POLLING_ENABLED:true}

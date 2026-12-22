@@ -154,7 +154,7 @@ imports must be sent in batches.
 | Time step | Free text `HH:mm` |
 | Topic step | Inline keyboard to navigate the tree and toggle nodes (✓); selecting a node includes descendants; "Done" button (requires ≥ 1 topic) |
 | Daily question | Message body: question text + shuffled options labeled A–D (full text); inline buttons `A`–`D` |
-| Answer button | Callback data `a:{questionId}:{position}:{version}`; bot fetches the question; if `404` → "This question was removed"; if `version` differs → "This question was changed". Otherwise marks chosen/correct option and adds the explanation by editing the message if the result fits in 4096 characters, else sends the explanation as a follow-up message |
+| Answer button | Callback data `a:{questionId}:{version}:{order}:{chosen}` — `order` lists option positions in display order (e.g. `2013`), `chosen` is the pressed display index; bot fetches the question; if `404` → "This question was removed"; if `version` differs → "This question was changed". Otherwise marks chosen/correct option and adds the explanation by editing the message if the result fits in 4096 characters, else sends the explanation as a follow-up message |
 
 ## Communication Patterns
 - **admin-ui → backend**: synchronous HTTP via nginx reverse proxy (`/api/*`). Browser handles

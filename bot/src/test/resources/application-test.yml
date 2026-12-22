@@ -1,3 +1,6 @@
 telegram:
   token: test-token
   polling-enabled: false
+
+quiz:
+  scheduler-enabled: false
