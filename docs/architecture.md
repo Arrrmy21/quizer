@@ -143,6 +143,16 @@ imports must be sent in batches.
 | GET | `/internal/questions/{id}` | — | `Question`; `404` if deleted | none |
 | GET | `/actuator/health` | — | health | none |
 
+### Service: bot — debug API (Docker network only, disabled by default)
+
+Enabled only when `QUIZ_DEBUG_API_ENABLED=true` (the local `docker-compose.override.yml` sets it); returns `404` otherwise. The bot publishes no port, so it is called from inside a container.
+
+| Method | Path | Request | Response | Auth |
+|--------|------|---------|----------|------|
+| POST | `/internal/debug/send?chatId=` | `chatId` optional; omitted → every active subscriber | `[{chatId, result}]`; `result` is `SENT`, `NO_QUESTIONS`, `NOT_SUBSCRIBED`, `CHAT_GONE`, `REJECTED`, `RETRY_LATER`, `BACKEND_UNAVAILABLE`, `RATE_LIMITED` or `FAILED` | none (network isolation) |
+
+Sends a random question from the subscriber's topics immediately; `next_send_at` is not changed.
+
 ### Service: bot — Telegram interface
 | Command / action | Behavior |
 |------------------|----------|

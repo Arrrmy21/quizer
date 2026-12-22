@@ -183,6 +183,38 @@ class QuestionDeliveryTest {
   }
 
   @Test
+  void sendNowIgnoresAndKeepsTheSchedule() {
+    saveDue(Set.of(1L));
+    when(backend.randomQuestion(Set.of(1L))).thenReturn(Optional.of(QuizMessagesTest.QUESTION));
+
+    assertThat(delivery.sendNow(CHAT)).isEqualTo(QuestionDelivery.Result.SENT);
+
+    verify(messenger).send(eq(CHAT), argThat(m -> m.text().contains("volatile")));
+    assertThat(nextSendAt()).isEqualTo(DUE_AT);
+  }
+
+  @Test
+  void sendNowRejectedByTelegramKeepsTheSchedule() {
+    saveDue(Set.of(1L));
+    when(backend.randomQuestion(Set.of(1L))).thenReturn(Optional.of(QuizMessagesTest.QUESTION));
+    doThrow(new TelegramSendException("Bad Request: can't parse entities", 400, null, null))
+        .when(messenger)
+        .send(eq(CHAT), any());
+
+    assertThat(delivery.sendNow(CHAT)).isEqualTo(QuestionDelivery.Result.REJECTED);
+    assertThat(nextSendAt()).isEqualTo(DUE_AT);
+  }
+
+  @Test
+  void sendNowSkipsUnknownAndInactiveChats() {
+    subscribers.save(new Subscriber(301L, "x", NOW));
+
+    assertThat(delivery.sendNow(301L)).isEqualTo(QuestionDelivery.Result.NOT_SUBSCRIBED);
+    assertThat(delivery.sendNow(999L)).isEqualTo(QuestionDelivery.Result.NOT_SUBSCRIBED);
+    verifyNoInteractions(messenger, backend);
+  }
+
+  @Test
   void dueQueryReturnsOnlyActiveOverdueSubscribers() {
     saveDue(Set.of(1L));
     Subscriber inactive = new Subscriber(301L, "x", NOW);
@@ -190,6 +222,7 @@ class QuestionDeliveryTest {
 
     assertThat(subscribers.findDueChatIds(NOW)).containsExactly(CHAT);
     assertThat(subscribers.findDueChatIds(DUE_AT.minusSeconds(1))).isEmpty();
+    assertThat(subscribers.findActiveChatIds()).containsExactly(CHAT);
   }
 
   private void saveDue(Set<Long> topics) {

@@ -60,6 +60,7 @@ services:
       BACKEND_URL: http://backend:8080
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_POLLING_ENABLED: ${TELEGRAM_POLLING_ENABLED:-true}
+      QUIZ_DEBUG_API_ENABLED: ${QUIZ_DEBUG_API_ENABLED:-false}
     depends_on:
       postgres:
         condition: service_healthy

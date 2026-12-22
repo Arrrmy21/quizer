@@ -14,6 +14,9 @@ public interface SubscriberRepository extends JpaRepository<Subscriber, Long> {
           + " WHERE s.active = true AND s.nextSendAt <= :now ORDER BY s.nextSendAt")
   List<Long> findDueChatIds(@Param("now") Instant now);
 
+  @Query("SELECT s.chatId FROM Subscriber s WHERE s.active = true ORDER BY s.chatId")
+  List<Long> findActiveChatIds();
+
   /**
    * Moves next_send_at only if nobody changed it meanwhile (e.g. the user edited settings while the
    * question was being sent); returns the number of rows updated.

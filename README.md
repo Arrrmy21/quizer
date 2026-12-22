@@ -37,6 +37,33 @@ polling with the same token conflict and can send duplicate questions.
 
 `npm run dev` proxies `/api` to `http://localhost:8080` (override with `VITE_BACKEND_URL`).
 
+### Local overrides
+
+`docker-compose.override.yml` (git-ignored, merged automatically by Compose) holds settings
+for this machine only:
+
+- Postgres on `127.0.0.1:5432`. Connect as `postgres` / `POSTGRES_PASSWORD` to database
+  `quizer`. Schema `quiz` holds topics and questions; schema `bot` holds subscribers
+  (`bot.subscriber`, `bot.subscriber_topic`).
+- The bot's debug API is turned on.
+
+Never put this file on the server. Without it, Postgres is reachable only with
+`docker compose exec postgres psql -U postgres quizer`.
+
+### Send a question now (debug API)
+
+Sends a random question right away, without changing the daily schedule. Works only with
+`QUIZ_DEBUG_API_ENABLED=true`, which the local override sets.
+
+```bash
+# one subscriber (chat ids: SELECT chat_id, username FROM bot.subscriber;)
+docker compose exec bot wget -qO- --post-data '' "http://localhost:8080/internal/debug/send?chatId=123456789"
+# every active subscriber
+docker compose exec bot wget -qO- --post-data '' http://localhost:8080/internal/debug/send
+```
+
+The response lists each chat with a result such as `SENT`, `NO_QUESTIONS` or `NOT_SUBSCRIBED`.
+
 ## Deploy to a DigitalOcean droplet
 
 1. Create an Ubuntu droplet with **at least 2 GB RAM** and enable **droplet backups**.

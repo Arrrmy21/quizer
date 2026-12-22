@@ -39,3 +39,6 @@ dist/
 
 ### Secrets ###
 .env
+
+### Local-only Compose overrides (published DB port, debug API) ###
+docker-compose.override.yml

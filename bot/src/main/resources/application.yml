@@ -26,6 +26,8 @@ backend:
 quiz:
   scheduler-enabled: ${QUIZ_SCHEDULER_ENABLED:true}
   tick: 60s
+  # Enables POST /internal/debug/send; keep off in production.
+  debug-api-enabled: ${QUIZ_DEBUG_API_ENABLED:false}
 
 telegram:
   token: ${TELEGRAM_BOT_TOKEN:}

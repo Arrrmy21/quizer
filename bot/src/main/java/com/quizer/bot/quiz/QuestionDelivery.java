@@ -29,6 +29,7 @@ public class QuestionDelivery {
     SENT,
     NO_QUESTIONS,
     NOT_DUE,
+    NOT_SUBSCRIBED,
     CHAT_GONE,
     REJECTED,
     RETRY_LATER
@@ -63,7 +64,24 @@ public class QuestionDelivery {
         || found.get().getNextSendAt().isAfter(now)) {
       return Result.NOT_DUE;
     }
-    Subscriber subscriber = found.get();
+    return send(found.get(), now);
+  }
+
+  /**
+   * Sends a question right away, ignoring and not changing the schedule (debug API).
+   *
+   * @throws com.quizer.bot.backend.BackendUnavailableException backend down
+   * @throws RateLimitedException Telegram rate limit
+   */
+  @Transactional
+  public Result sendNow(long chatId) {
+    Optional<Subscriber> found = subscribers.findById(chatId).filter(Subscriber::isActive);
+    return found.isEmpty() ? Result.NOT_SUBSCRIBED : send(found.get(), null);
+  }
+
+  /** Sends a question; with {@code scheduleFrom} set, advances the schedule from that instant. */
+  private Result send(Subscriber subscriber, Instant scheduleFrom) {
+    long chatId = subscriber.getChatId();
     Optional<QuizQuestion> question =
         subscriber.getTopicIds().isEmpty()
             ? Optional.empty()
@@ -89,18 +107,21 @@ public class QuestionDelivery {
             question.map(QuizQuestion::id).orElse(null),
             chatId,
             e.getMessage());
-        advance(subscriber, now);
+        advance(subscriber, scheduleFrom);
         return Result.REJECTED;
       }
       log.warn("Temporary failure sending to chat {}: {}", chatId, e.getMessage());
       return Result.RETRY_LATER;
     }
     // Advanced only after a successful send; a crash right here may cause a rare duplicate.
-    advance(subscriber, now);
+    advance(subscriber, scheduleFrom);
     return question.isPresent() ? Result.SENT : Result.NO_QUESTIONS;
   }
 
   private void advance(Subscriber subscriber, Instant now) {
+    if (now == null) {
+      return;
+    }
     Instant next = SendSchedule.next(subscriber.getZoneId(), subscriber.getSendTime(), now);
     subscribers.advanceNextSendAt(subscriber.getChatId(), subscriber.getNextSendAt(), next);
   }
