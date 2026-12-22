@@ -58,6 +58,43 @@ class QuizMessagesTest {
   }
 
   @Test
+  void veryLongOptionsStayWithinTelegramLimitAfterAnswering() {
+    var longOptions =
+        new QuizQuestion(
+            1,
+            0,
+            "Q",
+            "E",
+            List.of(
+                new QuizOption(0, "a".repeat(2000), true),
+                new QuizOption(1, "b".repeat(2000), false),
+                new QuizOption(2, "c".repeat(2000), false),
+                new QuizOption(3, "d".repeat(2000), false)));
+    QuizMessages messages = new QuizMessages(RandomGenerator.getDefault());
+
+    var message = messages.question(longOptions);
+    var answer =
+        AnswerCallback.parse(message.keyboard().getFirst().get(1).callbackData()).orElseThrow();
+
+    assertThat(message.text().length()).isLessThanOrEqualTo(QuizMessages.MAX_TEXT_LENGTH);
+    assertThat(messages.answered(longOptions, answer).length())
+        .isLessThanOrEqualTo(QuizMessages.MAX_TEXT_LENGTH);
+  }
+
+  @Test
+  void questionNearTheLimitLeavesRoomForTheVerdict() {
+    var nearLimit = new QuizQuestion(1, 0, "x".repeat(3950), "E", QUESTION.options());
+    QuizMessages messages = new QuizMessages(RandomGenerator.getDefault());
+    var answer =
+        AnswerCallback.parse(
+                messages.question(nearLimit).keyboard().getFirst().get(2).callbackData())
+            .orElseThrow();
+
+    assertThat(messages.answered(nearLimit, answer).length())
+        .isLessThanOrEqualTo(QuizMessages.MAX_TEXT_LENGTH);
+  }
+
+  @Test
   void veryLongQuestionStaysWithinTelegramLimit() {
     var longQuestion = new QuizQuestion(1, 0, "x".repeat(5000), "E", QUESTION.options());
 

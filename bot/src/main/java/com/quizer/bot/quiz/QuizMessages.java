@@ -22,6 +22,12 @@ public class QuizMessages {
 
   static final String LETTERS = "ABCD";
 
+  // Room kept free for the marks and verdict line that answered() adds to the same message.
+  private static final int VERDICT_ROOM = 200;
+  // In the fallback for oversized questions, each option keeps at most this many characters.
+  private static final int FALLBACK_OPTION_LENGTH = 600;
+  private static final String HEADER = "❓ <b>Daily question</b>\n\n";
+
   private final RandomGenerator random;
 
   public QuizMessages(RandomGenerator random) {
@@ -73,25 +79,27 @@ public class QuizMessages {
 
   /** The question body; with {@code chosen} set, options get ✅ (correct) and ❌ (chosen wrong). */
   static String questionText(QuizQuestion question, List<Integer> order, Integer chosen) {
-    String options = optionLines(question, order, chosen);
+    int limit = MAX_TEXT_LENGTH - VERDICT_ROOM;
     String html =
-        "❓ <b>Daily question</b>\n\n"
+        HEADER
             + TelegramHtml.fromMarkdown(question.text())
             + "\n\n"
-            + options;
-    if (html.length() <= MAX_TEXT_LENGTH) {
+            + optionLines(question, order, chosen, Integer.MAX_VALUE);
+    if (html.length() <= limit) {
       return html;
     }
-    // Extremely long questions: fall back to escaped source text, cut to fit.
-    // Leaves room for the verdict line appended by answered().
-    int room = MAX_TEXT_LENGTH - options.length() - 200;
+    // Extremely long questions: escaped source text and shortened options, cut to fit.
+    String options = optionLines(question, order, chosen, FALLBACK_OPTION_LENGTH);
+    int room = limit - HEADER.length() - options.length() - 3;
     String source = TelegramHtml.escape(question.text());
-    return (source.length() > room ? source.substring(0, Math.max(room, 0)) + "…" : source)
+    return HEADER
+        + (source.length() > room ? source.substring(0, Math.max(room, 0)) + "…" : source)
         + "\n\n"
         + options;
   }
 
-  private static String optionLines(QuizQuestion question, List<Integer> order, Integer chosen) {
+  private static String optionLines(
+      QuizQuestion question, List<Integer> order, Integer chosen, int maxOptionLength) {
     Map<Integer, QuizOption> byPosition =
         question.options().stream()
             .collect(Collectors.toMap(QuizOption::position, Function.identity()));
@@ -105,7 +113,7 @@ public class QuizMessages {
           .append("<b>")
           .append(LETTERS.charAt(i))
           .append(".</b> ")
-          .append(TelegramHtml.escape(option.text()));
+          .append(TelegramHtml.escape(shorten(option.text(), maxOptionLength)));
       if (chosen != null && option.correct()) {
         lines.append(" ✅");
       } else if (chosen != null && chosen == i) {
@@ -113,5 +121,9 @@ public class QuizMessages {
       }
     }
     return lines.toString();
+  }
+
+  private static String shorten(String text, int maxLength) {
+    return text.length() > maxLength ? text.substring(0, maxLength) + "…" : text;
   }
 }

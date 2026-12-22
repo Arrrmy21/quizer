@@ -16,8 +16,14 @@ import java.time.ZoneId;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import org.hibernate.annotations.DynamicUpdate;
 
+/**
+ * Updated from two threads (dialog handlers and the daily job), so only changed columns are
+ * written: an update never overwrites columns it did not touch with stale values.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "subscriber")
 public class Subscriber {
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -27,6 +28,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @BotIntegrationTest
 class QuestionDeliveryTest {
@@ -39,6 +43,7 @@ class QuestionDeliveryTest {
 
   @Autowired QuestionDelivery delivery;
   @Autowired SubscriberRepository subscribers;
+  @Autowired PlatformTransactionManager transactionManager;
   @MockitoBean BotMessenger messenger;
   @MockitoBean BackendClient backend;
 
@@ -114,6 +119,58 @@ class QuestionDeliveryTest {
   }
 
   @Test
+  void permanentTelegramRejectionAdvancesSchedule() {
+    saveDue(Set.of(1L));
+    when(backend.randomQuestion(Set.of(1L))).thenReturn(Optional.of(QuizMessagesTest.QUESTION));
+    doThrow(new TelegramSendException("Bad Request: can't parse entities", 400, null, null))
+        .when(messenger)
+        .send(eq(CHAT), any());
+
+    assertThat(delivery.deliver(CHAT, NOW)).isEqualTo(QuestionDelivery.Result.REJECTED);
+    assertThat(nextSendAt()).isEqualTo(NEXT_DAY);
+  }
+
+  @Test
+  void settingsChangedDuringSendAreNotOverwritten() {
+    saveDue(Set.of(1L));
+    when(backend.randomQuestion(Set.of(1L))).thenReturn(Optional.of(QuizMessagesTest.QUESTION));
+    Instant userChosen = Instant.parse("2026-06-15T18:00:00Z");
+    doAnswer(
+            invocation -> {
+              inNewTransaction(() -> {
+                Subscriber s = subscribers.findById(CHAT).orElseThrow();
+                s.setSendTime(LocalTime.of(21, 0));
+                s.setNextSendAt(userChosen);
+              });
+              return null;
+            })
+        .when(messenger)
+        .send(eq(CHAT), any());
+
+    delivery.deliver(CHAT, NOW);
+
+    Subscriber after = subscribers.findById(CHAT).orElseThrow();
+    assertThat(after.getNextSendAt()).isEqualTo(userChosen);
+    assertThat(after.getSendTime()).isEqualTo(LocalTime.of(21, 0));
+  }
+
+  @Test
+  void topicChangeLoadedBeforeDeliveryDoesNotResetSchedule() {
+    saveDue(Set.of(1L));
+    when(backend.randomQuestion(Set.of(1L))).thenReturn(Optional.of(QuizMessagesTest.QUESTION));
+
+    inNewTransaction(() -> {
+      Subscriber stale = subscribers.findById(CHAT).orElseThrow();
+      inNewTransaction(() -> delivery.deliver(CHAT, NOW));
+      stale.replaceTopicIds(Set.of(1L, 2L));
+      stale.setDialogState(DialogState.AWAIT_TOPICS);
+    });
+
+    assertThat(nextSendAt()).isEqualTo(NEXT_DAY);
+    assertThat(subscribers.findById(CHAT).orElseThrow().getTopicIds()).containsOnly(1L, 2L);
+  }
+
+  @Test
   void rateLimitPropagatesAndKeepsSchedule() {
     saveDue(Set.of(1L));
     when(backend.randomQuestion(Set.of(1L))).thenReturn(Optional.of(QuizMessagesTest.QUESTION));
@@ -144,6 +201,12 @@ class QuestionDeliveryTest {
     s.activate();
     s.setNextSendAt(DUE_AT);
     subscribers.save(s);
+  }
+
+  private void inNewTransaction(Runnable action) {
+    TransactionTemplate template = new TransactionTemplate(transactionManager);
+    template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    template.executeWithoutResult(status -> action.run());
   }
 
   private Instant nextSendAt() {

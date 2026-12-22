@@ -74,11 +74,24 @@ public final class TelegramHtml {
           "<pre>" + escape(stripTrailingNewline(code.getLiteral())) + "</pre>";
       case BulletList list -> listItems(list, null);
       case OrderedList list -> listItems(list, list.getMarkerStartNumber());
-      case BlockQuote quote -> "<blockquote>" + blocks(quote, "\n\n") + "</blockquote>";
+      // Telegram does not allow nested blockquotes; inner ones are flattened.
+      case BlockQuote quote ->
+          insideBlockQuote(quote)
+              ? blocks(quote, "\n\n")
+              : "<blockquote>" + blocks(quote, "\n\n") + "</blockquote>";
       case ThematicBreak ignored -> "———";
       case HtmlBlock html -> escape(html.getLiteral()).strip();
       default -> inlines(node);
     };
+  }
+
+  private static boolean insideBlockQuote(Node node) {
+    for (Node parent = node.getParent(); parent != null; parent = parent.getParent()) {
+      if (parent instanceof BlockQuote) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static String listItems(Node list, Integer startNumber) {

@@ -2,6 +2,7 @@ package com.quizer.bot.quiz;
 
 import com.quizer.bot.backend.BackendClient;
 import com.quizer.bot.backend.BackendDtos.QuizQuestion;
+import com.quizer.bot.subscriber.SendSchedule;
 import com.quizer.bot.subscriber.Subscriber;
 import com.quizer.bot.subscriber.SubscriberRepository;
 import com.quizer.bot.telegram.BotMessenger;
@@ -29,6 +30,7 @@ public class QuestionDelivery {
     NO_QUESTIONS,
     NOT_DUE,
     CHAT_GONE,
+    REJECTED,
     RETRY_LATER
   }
 
@@ -80,11 +82,26 @@ public class QuestionDelivery {
       if (e.errorCode() != null && e.errorCode() == 429) {
         throw new RateLimitedException(e.retryAfterSeconds(), e);
       }
+      if (e.errorCode() != null && e.errorCode() == 400) {
+        // Telegram will reject this message again; retrying every tick would only spam the log.
+        log.error(
+            "Telegram rejected question {} for chat {}: {}",
+            question.map(QuizQuestion::id).orElse(null),
+            chatId,
+            e.getMessage());
+        advance(subscriber, now);
+        return Result.REJECTED;
+      }
       log.warn("Temporary failure sending to chat {}: {}", chatId, e.getMessage());
       return Result.RETRY_LATER;
     }
     // Advanced only after a successful send; a crash right here may cause a rare duplicate.
-    subscriber.scheduleNext(now);
+    advance(subscriber, now);
     return question.isPresent() ? Result.SENT : Result.NO_QUESTIONS;
+  }
+
+  private void advance(Subscriber subscriber, Instant now) {
+    Instant next = SendSchedule.next(subscriber.getZoneId(), subscriber.getSendTime(), now);
+    subscribers.advanceNextSendAt(subscriber.getChatId(), subscriber.getNextSendAt(), next);
   }
 }

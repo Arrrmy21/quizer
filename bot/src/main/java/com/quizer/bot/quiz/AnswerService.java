@@ -1,6 +1,7 @@
 package com.quizer.bot.quiz;
 
 import com.quizer.bot.backend.BackendClient;
+import com.quizer.bot.backend.BackendDtos.QuizOption;
 import com.quizer.bot.backend.BackendDtos.QuizQuestion;
 import com.quizer.bot.backend.BackendUnavailableException;
 import com.quizer.bot.telegram.BotMessenger;
@@ -8,6 +9,8 @@ import com.quizer.bot.telegram.OutgoingMessage;
 import com.quizer.bot.telegram.TelegramSendException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -54,8 +57,7 @@ public class AnswerService {
       return REMOVED;
     }
     QuizQuestion question = found.get();
-    if (question.version() != answer.version()
-        || question.options().size() != answer.order().size()) {
+    if (question.version() != answer.version() || !matchesOptions(answer, question)) {
       return CHANGED;
     }
 
@@ -72,6 +74,14 @@ public class AnswerService {
     return null;
   }
 
+  /** The callback's order must be a permutation of the question's option positions. */
+  private static boolean matchesOptions(AnswerCallback answer, QuizQuestion question) {
+    Set<Integer> positions =
+        question.options().stream().map(QuizOption::position).collect(Collectors.toSet());
+    return answer.order().size() == positions.size()
+        && Set.copyOf(answer.order()).equals(positions);
+  }
+
   private void reveal(long chatId, int messageId, QuizQuestion question, AnswerCallback answer) {
     String body = messages.answered(question, answer);
     String explanation = messages.explanation(question);
@@ -80,7 +90,7 @@ public class AnswerService {
       messenger.edit(chatId, messageId, OutgoingMessage.html(combined, List.of()));
       return;
     }
-    messenger.edit(chatId, messageId, OutgoingMessage.html(body, List.of()));
+    // Explanation first: if it fails, the buttons are still there to try again.
     if (explanation.length() <= QuizMessages.MAX_TEXT_LENGTH) {
       messenger.send(chatId, OutgoingMessage.html(explanation, List.of()));
     } else {
@@ -92,5 +102,6 @@ public class AnswerService {
         messenger.send(chatId, OutgoingMessage.plain(chunk));
       }
     }
+    messenger.edit(chatId, messageId, OutgoingMessage.html(body, List.of()));
   }
 }

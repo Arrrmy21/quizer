@@ -21,6 +21,8 @@ public class DailyQuestionJob {
   private final SubscriberRepository subscribers;
   private final QuestionDelivery delivery;
   private final Clock clock;
+  // Only touched by the single scheduler thread.
+  private Instant pausedUntil = Instant.MIN;
 
   public DailyQuestionJob(
       SubscriberRepository subscribers, QuestionDelivery delivery, Clock clock) {
@@ -32,11 +34,20 @@ public class DailyQuestionJob {
   @Scheduled(fixedDelayString = "${quiz.tick}", initialDelayString = "${quiz.tick}")
   public void tick() {
     Instant now = Instant.now(clock);
+    if (now.isBefore(pausedUntil)) {
+      return;
+    }
     List<Long> due = subscribers.findDueChatIds(now);
     for (long chatId : due) {
       try {
         delivery.deliver(chatId, now);
-      } catch (BackendUnavailableException | RateLimitedException e) {
+      } catch (RateLimitedException e) {
+        if (e.retryAfterSeconds() != null) {
+          pausedUntil = now.plusSeconds(e.retryAfterSeconds());
+        }
+        log.warn("Aborting tick: {}", e.getMessage());
+        return;
+      } catch (BackendUnavailableException e) {
         // Everyone else would fail the same way; the rest stay due and are retried next tick.
         log.warn("Aborting tick: {}", e.getMessage());
         return;

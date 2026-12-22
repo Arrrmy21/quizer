@@ -142,6 +142,29 @@ class AnswerServiceTest {
   }
 
   @Test
+  void forgedOptionOrderIsRejected() {
+    when(backend.question(7)).thenReturn(Optional.of(QUESTION));
+
+    String forged = new AnswerCallback(7, 3, List.of(0, 7, 7), 1).format();
+
+    assertThat(service.handle(CHAT, MESSAGE, forged)).isEqualTo(AnswerService.CHANGED);
+    verify(messenger, never()).edit(anyLong(), anyInt(), any());
+  }
+
+  @Test
+  void failedFollowUpExplanationKeepsTheButtons() {
+    QuizQuestion verbose =
+        new QuizQuestion(7, 3, QUESTION.text(), "y".repeat(4000), QUESTION.options());
+    when(backend.question(7)).thenReturn(Optional.of(verbose));
+    doThrow(new TelegramSendException("Internal", 500, null, null))
+        .when(messenger)
+        .send(eq(CHAT), any());
+
+    assertThat(service.handle(CHAT, MESSAGE, callback(1))).isEqualTo(AnswerService.TRY_AGAIN);
+    verify(messenger, never()).edit(anyLong(), anyInt(), any());
+  }
+
+  @Test
   void malformedDataIsIgnored() {
     assertThat(service.handle(CHAT, MESSAGE, "a:broken")).isNull();
     verify(backend, never()).question(anyLong());

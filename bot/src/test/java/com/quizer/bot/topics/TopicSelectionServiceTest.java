@@ -159,6 +159,27 @@ class TopicSelectionServiceTest {
   }
 
   @Test
+  void backendDownOnBeginKeepsActiveSubscriberIdle() {
+    when(backend.topics()).thenThrow(new BackendUnavailableException("down", null));
+    Subscriber s = saveAtTopicStep(true, Set.of(4L));
+    s.setDialogState(DialogState.IDLE);
+
+    selection.begin(s);
+
+    assertThat(s.getDialogState()).isEqualTo(DialogState.IDLE);
+  }
+
+  @Test
+  void malformedButtonDataIsIgnored() {
+    saveAtTopicStep(false, Set.of());
+
+    assertThat(selection.handle(CHAT, MESSAGE, "t:x:")).isNull();
+    assertThat(selection.handle(CHAT, MESSAGE, "t:x:4")).isNull();
+    assertThat(selection.handle(CHAT, MESSAGE, "t:o:abc")).isNull();
+    assertThat(topicIds()).isEmpty();
+  }
+
+  @Test
   void backendDownOnButtonReturnsNotificationAndKeepsState() {
     saveAtTopicStep(false, Set.of());
     when(backend.topics()).thenThrow(new BackendUnavailableException("down", null));

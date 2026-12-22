@@ -178,6 +178,8 @@ imports must be sent in batches.
 | No questions in selected topics | Nothing to send | Bot tells user and suggests `/topics`; `next_send_at` advanced to next day |
 | User blocked the bot / chat not found (Telegram 403, 400 "chat not found") | Send fails permanently | Subscriber deleted |
 | Other Telegram errors (5xx, network, 429) | Send fails temporarily | Each subscriber processed in its own try/catch; `next_send_at` not advanced → retried next minute; 429 respects `retry_after` |
+| Telegram rejects the message (400, e.g. bad entities) | Retrying would fail forever | Logged at ERROR with the question id; `next_send_at` advanced to the next day |
+| Settings edited while a question is being sent | Scheduler would overwrite the new schedule | `next_send_at` advanced with a conditional update (only if unchanged); `subscriber` uses dynamic updates so neither thread writes columns it did not change |
 | Send succeeds but `next_send_at` update fails | User may receive a duplicate question | Accepted at this scale; logged |
 | Bot restart / droplet reboot | Missed sends during downtime | `next_send_at <= now()` picks up overdue sends on startup; containers `restart: unless-stopped` |
 | DST transition | Wrong send time | `next_send_at` computed with `ZonedDateTime` in user's zone each time |

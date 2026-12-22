@@ -63,10 +63,16 @@ public class TopicSelectionService {
     this.clock = clock;
   }
 
-  /** Opens the picker in a new message and moves the subscriber to the topic step. */
+  /**
+   * Opens the picker in a new message and moves the subscriber to the topic step. During onboarding
+   * the step is entered even if the picker cannot be shown, so /topics can retry; an active
+   * subscriber stays where they were.
+   */
   public void begin(Subscriber subscriber) {
     long chatId = subscriber.getChatId();
-    subscriber.setDialogState(DialogState.AWAIT_TOPICS);
+    if (!subscriber.isActive()) {
+      subscriber.setDialogState(DialogState.AWAIT_TOPICS);
+    }
     Optional<TopicTree> tree = loadTree(chatId);
     if (tree.isEmpty()) {
       return;
@@ -75,6 +81,7 @@ public class TopicSelectionService {
       messenger.sendText(chatId, NO_TOPICS);
       return;
     }
+    subscriber.setDialogState(DialogState.AWAIT_TOPICS);
     messenger.send(chatId, render(tree.get(), null, subscriber.getTopicIds()));
   }
 
@@ -101,10 +108,20 @@ public class TopicSelectionService {
     if (data.equals(DONE)) {
       return finish(subscriber, tree, messageId);
     }
+    try {
+      navigate(subscriber, tree, messageId, data);
+    } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+      log.debug("Ignoring malformed topic data '{}'", data);
+    }
+    return null;
+  }
+
+  private void navigate(Subscriber subscriber, TopicTree tree, int messageId, String data) {
+    long chatId = subscriber.getChatId();
     if (data.startsWith(OPEN)) {
       Long level = level(Long.parseLong(data.substring(OPEN.length())));
       messenger.edit(chatId, messageId, render(tree, level, subscriber.getTopicIds()));
-      return null;
+      return;
     }
     if (data.startsWith(TOGGLE)) {
       String[] parts = data.substring(TOGGLE.length()).split(":");
@@ -117,7 +134,6 @@ public class TopicSelectionService {
       subscriber.replaceTopicIds(selected);
       messenger.edit(chatId, messageId, render(tree, level, selected));
     }
-    return null;
   }
 
   private String finish(Subscriber subscriber, TopicTree tree, int messageId) {

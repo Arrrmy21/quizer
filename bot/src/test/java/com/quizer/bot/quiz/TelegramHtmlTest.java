@@ -61,6 +61,12 @@ class TelegramHtmlTest {
   }
 
   @Test
+  void flattensNestedBlockQuotes() {
+    assertThat(TelegramHtml.fromMarkdown("> outer\n>\n> > inner"))
+        .isEqualTo("<blockquote>outer\n\ninner</blockquote>");
+  }
+
+  @Test
   void rendersBlockQuote() {
     assertThat(TelegramHtml.fromMarkdown("> quoted")).isEqualTo("<blockquote>quoted</blockquote>");
   }
