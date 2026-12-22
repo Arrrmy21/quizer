@@ -133,6 +133,9 @@ own, and failures are reported per item.
 ]
 ```
 
+A ready set of 275 Java interview questions (Ukrainian, topics split by Junior/Middle/Senior) is in
+`data/java-interview.json`; import it with the command below.
+
 Each question has 3 or 4 options, exactly one of them correct. Question text and explanation are
 Markdown, code blocks included.
 
