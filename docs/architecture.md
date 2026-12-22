@@ -91,7 +91,8 @@ Invariants (enforced in the backend service layer):
   exposed as the question `version`.
 
 Subscriber lifecycle (bot):
-- `/start` creates the subscriber (`active = false`) and starts onboarding:
+- `/start` creates the subscriber (`active = false`) and starts onboarding (an unfinished
+  onboarding restarts; an active subscriber is pointed to `/settings`, `/topics`, `/stop`):
   `AWAIT_TIME_ZONE → AWAIT_TIME → AWAIT_TOPICS → IDLE`. Finishing the topic step with at least one
   topic sets `active = true` and computes `next_send_at`.
 - `/settings` (only when `active`) lets the user change time zone or time; because `active` is

@@ -10,8 +10,13 @@ spring:
   flyway:
     schemas: bot
     default-schema: bot
-    # No migrations exist until the subscriber tables are added (task 010).
-    fail-on-missing-locations: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: bot
 
 telegram:
   token: ${TELEGRAM_BOT_TOKEN:}

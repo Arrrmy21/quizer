@@ -16,7 +16,7 @@ A task is done only when its tests and linters pass.
 | 007 | Internal API | backend (Java) | 005 | done |
 | 008 | Admin UI: topic tree screen | admin-ui (React) | 004 | done |
 | 009 | Admin UI: question screens | admin-ui (React) | 005, 008 | done |
-| 010 | Bot: subscribers and onboarding | bot (Java) | 002 | todo |
+| 010 | Bot: subscribers and onboarding | bot (Java) | 002 | done |
 | 011 | Bot: topic selection | bot (Java) | 007, 010 | todo |
 | 012 | Bot: daily scheduler | bot (Java) | 011 | todo |
 | 013 | Bot: answer handling | bot (Java) | 012 | todo |
@@ -119,11 +119,11 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: bot (Java)
 **Dependencies**: 002
 **Acceptance criteria**:
-- [ ] Migration for `bot.subscriber` and `bot.subscriber_topic`
-- [ ] State machine per architecture.md "Subscriber lifecycle": `/start` → time zone (buttons + IANA text) → time (`HH:mm`) → topics step placeholder handled in 011
-- [ ] `/settings` changes time zone or time and returns to `IDLE`; `/stop` deletes the subscriber
-- [ ] `next_send_at` computed with an injected `Clock`, correct across DST (unit tests)
-- [ ] Telegram client behind an interface; handlers unit-tested without Telegram
+- [x] Migration for `bot.subscriber` and `bot.subscriber_topic`
+- [x] State machine per architecture.md "Subscriber lifecycle": `/start` → time zone (buttons + IANA text) → time (`HH:mm`) → topics step placeholder handled in 011
+- [x] `/settings` changes time zone or time and returns to `IDLE`; `/stop` deletes the subscriber
+- [x] `next_send_at` computed with an injected `Clock`, correct across DST (unit tests)
+- [x] Telegram client behind an interface; handlers unit-tested without Telegram
 
 ### Task 011: Bot — topic selection
 **Service**: bot (Java)
