@@ -1,0 +1,96 @@
+package com.quizer.bot.quiz;
+
+import com.quizer.bot.backend.BackendClient;
+import com.quizer.bot.backend.BackendDtos.QuizQuestion;
+import com.quizer.bot.backend.BackendUnavailableException;
+import com.quizer.bot.telegram.BotMessenger;
+import com.quizer.bot.telegram.OutgoingMessage;
+import com.quizer.bot.telegram.TelegramSendException;
+import java.util.List;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+/** Handles a pressed answer button: marks the result and reveals the explanation. */
+@Service
+public class AnswerService {
+
+  static final String TRY_AGAIN = "Try again in a moment";
+  static final String REMOVED = "This question was removed";
+  static final String CHANGED = "This question was changed since it was sent";
+
+  private static final Logger log = LoggerFactory.getLogger(AnswerService.class);
+
+  private final BackendClient backend;
+  private final BotMessenger messenger;
+  private final QuizMessages messages;
+
+  public AnswerService(BackendClient backend, BotMessenger messenger, QuizMessages messages) {
+    this.backend = backend;
+    this.messenger = messenger;
+    this.messages = messages;
+  }
+
+  /**
+   * @return a short notification for the pressed button, or null
+   */
+  public String handle(long chatId, int messageId, String data) {
+    Optional<AnswerCallback> parsed = AnswerCallback.parse(data);
+    if (parsed.isEmpty()) {
+      log.debug("Ignoring malformed answer data '{}'", data);
+      return null;
+    }
+    AnswerCallback answer = parsed.get();
+
+    Optional<QuizQuestion> found;
+    try {
+      found = backend.question(answer.questionId());
+    } catch (BackendUnavailableException e) {
+      log.warn("Backend unavailable while answering: {}", e.getMessage());
+      return TRY_AGAIN;
+    }
+    if (found.isEmpty()) {
+      return REMOVED;
+    }
+    QuizQuestion question = found.get();
+    if (question.version() != answer.version()
+        || question.options().size() != answer.order().size()) {
+      return CHANGED;
+    }
+
+    try {
+      reveal(chatId, messageId, question, answer);
+    } catch (TelegramSendException e) {
+      if (e.isMessageNotModified()) {
+        // Same button pressed twice before the first edit removed the keyboard.
+        return null;
+      }
+      log.warn("Failed to show answer in chat {}: {}", chatId, e.getMessage());
+      return TRY_AGAIN;
+    }
+    return null;
+  }
+
+  private void reveal(long chatId, int messageId, QuizQuestion question, AnswerCallback answer) {
+    String body = messages.answered(question, answer);
+    String explanation = messages.explanation(question);
+    String combined = body + "\n\n" + explanation;
+    if (combined.length() <= QuizMessages.MAX_TEXT_LENGTH) {
+      messenger.edit(chatId, messageId, OutgoingMessage.html(combined, List.of()));
+      return;
+    }
+    messenger.edit(chatId, messageId, OutgoingMessage.html(body, List.of()));
+    if (explanation.length() <= QuizMessages.MAX_TEXT_LENGTH) {
+      messenger.send(chatId, OutgoingMessage.html(explanation, List.of()));
+    } else {
+      // Too long for one message: send the Markdown source as plain text in chunks.
+      String source = question.explanation();
+      for (int i = 0; i < source.length(); i += QuizMessages.MAX_TEXT_LENGTH) {
+        String chunk =
+            source.substring(i, Math.min(source.length(), i + QuizMessages.MAX_TEXT_LENGTH));
+        messenger.send(chatId, OutgoingMessage.plain(chunk));
+      }
+    }
+  }
+}

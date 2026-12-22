@@ -2,6 +2,8 @@ package com.quizer.bot.telegram;
 
 import com.quizer.bot.dialog.CallbackData;
 import com.quizer.bot.dialog.OnboardingService;
+import com.quizer.bot.quiz.AnswerCallback;
+import com.quizer.bot.quiz.AnswerService;
 import com.quizer.bot.topics.TopicSelectionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,12 +22,17 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
 
   private final OnboardingService onboarding;
   private final TopicSelectionService topicSelection;
+  private final AnswerService answers;
   private final BotMessenger messenger;
 
   public UpdateDispatcher(
-      OnboardingService onboarding, TopicSelectionService topicSelection, BotMessenger messenger) {
+      OnboardingService onboarding,
+      TopicSelectionService topicSelection,
+      AnswerService answers,
+      BotMessenger messenger) {
     this.onboarding = onboarding;
     this.topicSelection = topicSelection;
+    this.answers = answers;
     this.messenger = messenger;
   }
 
@@ -79,6 +86,9 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
   /** Returns a short notification shown on the pressed button, or null. */
   private String route(IncomingCallback callback) {
     String data = callback.data();
+    if (data.startsWith(AnswerCallback.PREFIX)) {
+      return answers.handle(callback.chatId(), callback.messageId(), data);
+    }
     if (data.startsWith(TopicSelectionService.PREFIX)) {
       return topicSelection.handle(callback.chatId(), callback.messageId(), data);
     }

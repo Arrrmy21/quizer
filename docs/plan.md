@@ -19,7 +19,7 @@ A task is done only when its tests and linters pass.
 | 010 | Bot: subscribers and onboarding | bot (Java) | 002 | done |
 | 011 | Bot: topic selection | bot (Java) | 007, 010 | done |
 | 012 | Bot: daily scheduler | bot (Java) | 011 | done |
-| 013 | Bot: answer handling | bot (Java) | 012 | todo |
+| 013 | Bot: answer handling | bot (Java) | 012 | done |
 | 014 | Deployment hardening and README | all | 009, 013 | todo |
 | 015 | (Optional) HTTPS with Caddy | infra | 014 | todo |
 
@@ -149,11 +149,11 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: bot (Java)
 **Dependencies**: 012
 **Acceptance criteria**:
-- [ ] Callback `a:{qid}:{ver}:{order}:{chosen}` parsed; question fetched; `404` → "This question was removed"; version mismatch → "This question was changed"
-- [ ] Message edited to mark chosen/correct option and add explanation if ≤ 4096 chars, else follow-up message
-- [ ] Repeated taps on the same message handled gracefully
-- [ ] Backend down → callback answered with "Try again in a moment"
-- [ ] Unit tests for each branch
+- [x] Callback `a:{qid}:{ver}:{order}:{chosen}` parsed; question fetched; `404` → "This question was removed"; version mismatch → "This question was changed"
+- [x] Message edited to mark chosen/correct option and add explanation if ≤ 4096 chars, else follow-up message
+- [x] Repeated taps on the same message handled gracefully
+- [x] Backend down → callback answered with "Try again in a moment"
+- [x] Unit tests for each branch
 
 ### Task 014: Deployment hardening and README
 **Service**: all

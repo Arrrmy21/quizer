@@ -38,29 +38,60 @@ public class QuizMessages {
       var callback = new AnswerCallback(question.id(), question.version(), order, i);
       buttons.add(new Button(String.valueOf(LETTERS.charAt(i)), callback.format()));
     }
-    return OutgoingMessage.html(questionText(question, order), List.of(buttons));
+    return OutgoingMessage.html(questionText(question, order, null), List.of(buttons));
   }
 
-  /** The question body as sent, reused when the answer is shown. */
-  static String questionText(QuizQuestion question, List<Integer> order) {
+  /**
+   * The question as sent, with the chosen and correct options marked and a verdict line. The
+   * explanation is not included; see {@link #explanation}.
+   */
+  public String answered(QuizQuestion question, AnswerCallback answer) {
+    List<Integer> order = answer.order();
+    int correctIndex = correctDisplayIndex(question, order);
+    String verdict =
+        answer.chosen() == correctIndex
+            ? "✅ <b>Correct!</b>"
+            : "❌ <b>Wrong.</b> The correct answer is <b>" + LETTERS.charAt(correctIndex) + "</b>.";
+    return questionText(question, order, answer.chosen()) + "\n\n" + verdict;
+  }
+
+  public String explanation(QuizQuestion question) {
+    return "💡 <b>Explanation</b>\n" + TelegramHtml.fromMarkdown(question.explanation());
+  }
+
+  private static int correctDisplayIndex(QuizQuestion question, List<Integer> order) {
+    for (int i = 0; i < order.size(); i++) {
+      int position = order.get(i);
+      boolean correct =
+          question.options().stream().anyMatch(o -> o.position() == position && o.correct());
+      if (correct) {
+        return i;
+      }
+    }
+    throw new IllegalStateException("Question " + question.id() + " has no correct option");
+  }
+
+  /** The question body; with {@code chosen} set, options get ✅ (correct) and ❌ (chosen wrong). */
+  static String questionText(QuizQuestion question, List<Integer> order, Integer chosen) {
+    String options = optionLines(question, order, chosen);
     String html =
         "❓ <b>Daily question</b>\n\n"
             + TelegramHtml.fromMarkdown(question.text())
             + "\n\n"
-            + optionLines(question, order);
+            + options;
     if (html.length() <= MAX_TEXT_LENGTH) {
       return html;
     }
     // Extremely long questions: fall back to escaped source text, cut to fit.
-    String options = optionLines(question, order);
-    int room = MAX_TEXT_LENGTH - options.length() - 10;
+    // Leaves room for the verdict line appended by answered().
+    int room = MAX_TEXT_LENGTH - options.length() - 200;
     String source = TelegramHtml.escape(question.text());
     return (source.length() > room ? source.substring(0, Math.max(room, 0)) + "…" : source)
         + "\n\n"
         + options;
   }
 
-  private static String optionLines(QuizQuestion question, List<Integer> order) {
+  private static String optionLines(QuizQuestion question, List<Integer> order, Integer chosen) {
     Map<Integer, QuizOption> byPosition =
         question.options().stream()
             .collect(Collectors.toMap(QuizOption::position, Function.identity()));
@@ -75,6 +106,11 @@ public class QuizMessages {
           .append(LETTERS.charAt(i))
           .append(".</b> ")
           .append(TelegramHtml.escape(option.text()));
+      if (chosen != null && option.correct()) {
+        lines.append(" ✅");
+      } else if (chosen != null && chosen == i) {
+        lines.append(" ❌");
+      }
     }
     return lines.toString();
   }

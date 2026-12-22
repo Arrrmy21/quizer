@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.quizer.bot.dialog.OnboardingService;
+import com.quizer.bot.quiz.AnswerService;
 import com.quizer.bot.topics.TopicSelectionService;
 import org.junit.jupiter.api.Test;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
@@ -19,9 +20,10 @@ class UpdateDispatcherTest {
 
   private final OnboardingService onboarding = mock(OnboardingService.class);
   private final TopicSelectionService topicSelection = mock(TopicSelectionService.class);
+  private final AnswerService answers = mock(AnswerService.class);
   private final BotMessenger messenger = mock(BotMessenger.class);
   private final UpdateDispatcher dispatcher =
-      new UpdateDispatcher(onboarding, topicSelection, messenger);
+      new UpdateDispatcher(onboarding, topicSelection, answers, messenger);
 
   @Test
   void routesCommandsIncludingBotNameSuffix() {
@@ -58,6 +60,15 @@ class UpdateDispatcherTest {
     dispatcher.consume(callbackUpdate(7L, "t:d"));
 
     verify(messenger).answerCallback("cb-1", "Choose at least one topic");
+  }
+
+  @Test
+  void routesAnswerCallbacksAndShowsTheirNotification() {
+    when(answers.handle(7L, 55, "a:5:0:012:1")).thenReturn("Try again in a moment");
+
+    dispatcher.consume(callbackUpdate(7L, "a:5:0:012:1"));
+
+    verify(messenger).answerCallback("cb-1", "Try again in a moment");
   }
 
   @Test
