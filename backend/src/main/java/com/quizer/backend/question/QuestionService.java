@@ -7,7 +7,9 @@ import com.quizer.backend.question.QuestionDtos.QuestionRequest;
 import com.quizer.backend.topic.TopicRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -62,6 +64,19 @@ public class QuestionService {
     return questions
         .findWithOptionsById(id)
         .orElseThrow(() -> new NotFoundException("Question " + id + " not found"));
+  }
+
+  /** A random question from the given topics and their subtrees; unknown topic IDs are ignored. */
+  @Transactional(readOnly = true)
+  public Optional<Question> random(Collection<Long> topicIds) {
+    if (topicIds.isEmpty()) {
+      return Optional.empty();
+    }
+    List<Long> subtree = topics.findSubtreeIds(topicIds);
+    if (subtree.isEmpty()) {
+      return Optional.empty();
+    }
+    return questions.findRandomIdByTopicIds(subtree).flatMap(questions::findWithOptionsById);
   }
 
   @Transactional

@@ -13,7 +13,7 @@ A task is done only when its tests and linters pass.
 | 004 | Topic tree | backend (Java) | 003 | done |
 | 005 | Questions CRUD | backend (Java) | 004 | done |
 | 006 | Bulk import | backend (Java) | 005 | done |
-| 007 | Internal API | backend (Java) | 005 | todo |
+| 007 | Internal API | backend (Java) | 005 | done |
 | 008 | Admin UI: topic tree screen | admin-ui (React) | 004 | todo |
 | 009 | Admin UI: question screens | admin-ui (React) | 005, 008 | todo |
 | 010 | Bot: subscribers and onboarding | bot (Java) | 002 | todo |
@@ -91,10 +91,10 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: backend (Java)
 **Dependencies**: 005
 **Acceptance criteria**:
-- [ ] `GET /internal/topics` returns the tree
-- [ ] `GET /internal/questions/random?topicIds=` picks a random question from the given subtrees (recursive CTE); unknown IDs ignored; `404` if none
-- [ ] `GET /internal/questions/{id}` returns `id, version, text, explanation, options[{position, text, correct}]`
-- [ ] Integration tests, including subtree inclusion and empty result
+- [x] `GET /internal/topics` returns the tree
+- [x] `GET /internal/questions/random?topicIds=` picks a random question from the given subtrees (recursive CTE); unknown IDs ignored; `404` if none
+- [x] `GET /internal/questions/{id}` returns `id, version, text, explanation, options[{position, text, correct}]`
+- [x] Integration tests, including subtree inclusion and empty result
 
 ### Task 008: Admin UI — topic tree screen
 **Service**: admin-ui (React)
