@@ -43,6 +43,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/quizer
       DB_USERNAME: bot_app
       DB_PASSWORD: ${BOT_DB_PASSWORD}
+      BACKEND_URL: http://backend:8080
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_POLLING_ENABLED: ${TELEGRAM_POLLING_ENABLED:-true}
     depends_on:

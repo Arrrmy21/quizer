@@ -6,7 +6,10 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import com.quizer.bot.backend.BackendClient;
+import com.quizer.bot.backend.BackendDtos.TopicNode;
 import com.quizer.bot.subscriber.DialogState;
 import com.quizer.bot.subscriber.Subscriber;
 import com.quizer.bot.subscriber.SubscriberRepository;
@@ -30,10 +33,12 @@ class OnboardingServiceTest {
   @Autowired OnboardingService onboarding;
   @Autowired SubscriberRepository subscribers;
   @MockitoBean BotMessenger messenger;
+  @MockitoBean BackendClient backend;
 
   @BeforeEach
   void clean() {
     subscribers.deleteAll();
+    when(backend.topics()).thenReturn(List.of(new TopicNode(1, "Java", 3, List.of())));
   }
 
   @Test
@@ -93,7 +98,7 @@ class OnboardingServiceTest {
   }
 
   @Test
-  void validTimeMovesToTopicStepWithoutActivating() {
+  void validTimeOpensTopicSelectionWithoutActivating() {
     reachTimeStep();
 
     onboarding.text(CHAT, "9:05");
@@ -103,6 +108,27 @@ class OnboardingServiceTest {
     assertThat(s.getDialogState()).isEqualTo(DialogState.AWAIT_TOPICS);
     assertThat(s.isActive()).isFalse();
     assertThat(s.getNextSendAt()).isNull();
+    verify(messenger).send(eq(CHAT), argThat(m -> m.text().startsWith("Choose topics")));
+  }
+
+  @Test
+  void topicsCommandReopensSelectionForActiveSubscriber() {
+    activeSubscriber();
+
+    onboarding.topics(CHAT);
+
+    assertThat(state()).isEqualTo(DialogState.AWAIT_TOPICS);
+    verify(messenger).send(eq(CHAT), argThat(m -> m.text().startsWith("Choose topics")));
+  }
+
+  @Test
+  void topicsCommandBeforeTimeStepAsksToFinishSetup() {
+    onboarding.start(CHAT, "alice");
+    clearInvocations(messenger);
+
+    onboarding.topics(CHAT);
+
+    verify(messenger).sendText(eq(CHAT), contains("Finish the setup first"));
   }
 
   @Test

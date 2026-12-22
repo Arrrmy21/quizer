@@ -14,7 +14,6 @@ final class BotTexts {
   static final String ASK_TIME =
       "At what time should I send the daily question? Reply in HH:mm format, e.g. 09:00.";
   static final String INVALID_TIME = "Please send the time as HH:mm, e.g. 09:00.";
-  static final String CHOOSE_TOPICS_NEXT = "Time saved. Next, choose your topics.";
   static final String USE_TOPIC_BUTTONS =
       "Use the buttons above to choose topics, then press Done.";
   static final String ALREADY_SUBSCRIBED =

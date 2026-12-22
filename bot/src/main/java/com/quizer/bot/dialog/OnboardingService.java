@@ -5,6 +5,7 @@ import com.quizer.bot.subscriber.Subscriber;
 import com.quizer.bot.subscriber.SubscriberRepository;
 import com.quizer.bot.telegram.BotMessenger;
 import com.quizer.bot.telegram.OutgoingMessage;
+import com.quizer.bot.topics.TopicSelectionService;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Instant;
@@ -30,11 +31,17 @@ public class OnboardingService {
       DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH);
 
   private final SubscriberRepository subscribers;
+  private final TopicSelectionService topicSelection;
   private final BotMessenger messenger;
   private final Clock clock;
 
-  public OnboardingService(SubscriberRepository subscribers, BotMessenger messenger, Clock clock) {
+  public OnboardingService(
+      SubscriberRepository subscribers,
+      TopicSelectionService topicSelection,
+      BotMessenger messenger,
+      Clock clock) {
     this.subscribers = subscribers;
+    this.topicSelection = topicSelection;
     this.messenger = messenger;
     this.clock = clock;
   }
@@ -101,6 +108,21 @@ public class OnboardingService {
     }
   }
 
+  /** Reopens topic selection for active subscribers or those at the topic step. */
+  public void topics(long chatId) {
+    Optional<Subscriber> found = subscribers.findById(chatId);
+    if (found.isEmpty()) {
+      messenger.sendText(chatId, BotTexts.NOT_SUBSCRIBED);
+      return;
+    }
+    Subscriber subscriber = found.get();
+    if (!subscriber.isActive() && subscriber.getDialogState() != DialogState.AWAIT_TOPICS) {
+      messenger.sendText(chatId, BotTexts.FINISH_SETUP_FIRST);
+      return;
+    }
+    topicSelection.begin(subscriber);
+  }
+
   public void stop(long chatId) {
     subscribers.findById(chatId).ifPresent(subscribers::delete);
     messenger.sendText(chatId, BotTexts.STOPPED);
@@ -137,8 +159,7 @@ public class OnboardingService {
     if (subscriber.isActive()) {
       finishSettingsChange(subscriber);
     } else {
-      subscriber.setDialogState(DialogState.AWAIT_TOPICS);
-      messenger.sendText(chatId, BotTexts.CHOOSE_TOPICS_NEXT);
+      topicSelection.begin(subscriber);
     }
   }
 

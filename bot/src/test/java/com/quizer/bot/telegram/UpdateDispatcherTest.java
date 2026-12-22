@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.quizer.bot.dialog.OnboardingService;
+import com.quizer.bot.topics.TopicSelectionService;
 import org.junit.jupiter.api.Test;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
 import org.telegram.telegrambots.meta.api.objects.Update;
@@ -16,17 +18,21 @@ import org.telegram.telegrambots.meta.api.objects.message.Message;
 class UpdateDispatcherTest {
 
   private final OnboardingService onboarding = mock(OnboardingService.class);
+  private final TopicSelectionService topicSelection = mock(TopicSelectionService.class);
   private final BotMessenger messenger = mock(BotMessenger.class);
-  private final UpdateDispatcher dispatcher = new UpdateDispatcher(onboarding, messenger);
+  private final UpdateDispatcher dispatcher =
+      new UpdateDispatcher(onboarding, topicSelection, messenger);
 
   @Test
   void routesCommandsIncludingBotNameSuffix() {
     dispatcher.consume(textUpdate(7L, "/start@QuizerBot"));
     dispatcher.consume(textUpdate(7L, "/settings"));
     dispatcher.consume(textUpdate(7L, "/stop"));
+    dispatcher.consume(textUpdate(7L, "/topics"));
 
     verify(onboarding).start(7L, "alice");
     verify(onboarding).settings(7L);
+    verify(onboarding).topics(7L);
     verify(onboarding).stop(7L);
   }
 
@@ -43,6 +49,15 @@ class UpdateDispatcherTest {
 
     verify(onboarding).timeZoneChosen(7L, "Europe/Kyiv");
     verify(messenger).answerCallback("cb-1", null);
+  }
+
+  @Test
+  void routesTopicCallbacksAndShowsTheirNotification() {
+    when(topicSelection.handle(7L, 55, "t:d")).thenReturn("Choose at least one topic");
+
+    dispatcher.consume(callbackUpdate(7L, "t:d"));
+
+    verify(messenger).answerCallback("cb-1", "Choose at least one topic");
   }
 
   @Test

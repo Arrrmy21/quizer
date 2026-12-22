@@ -17,7 +17,7 @@ A task is done only when its tests and linters pass.
 | 008 | Admin UI: topic tree screen | admin-ui (React) | 004 | done |
 | 009 | Admin UI: question screens | admin-ui (React) | 005, 008 | done |
 | 010 | Bot: subscribers and onboarding | bot (Java) | 002 | done |
-| 011 | Bot: topic selection | bot (Java) | 007, 010 | todo |
+| 011 | Bot: topic selection | bot (Java) | 007, 010 | done |
 | 012 | Bot: daily scheduler | bot (Java) | 011 | todo |
 | 013 | Bot: answer handling | bot (Java) | 012 | todo |
 | 014 | Deployment hardening and README | all | 009, 013 | todo |
@@ -129,11 +129,11 @@ referencing it. Extend `.gitignore` for Maven, Node and `.env`. Commit `docs/`.
 **Service**: bot (Java)
 **Dependencies**: 007, 010
 **Acceptance criteria**:
-- [ ] Backend client (`RestClient`, connect 2 s / read 5 s timeouts) for internal API
-- [ ] Inline keyboard: navigate tree, toggle nodes (✓), back, "Done"
-- [ ] "Done" requires ≥ 1 topic; finishing onboarding sets `active = true` and `next_send_at`
-- [ ] `/topics` reopens selection; backend down → "Try again in a moment", state unchanged
-- [ ] Tests with a mocked backend (e.g. MockRestServiceServer)
+- [x] Backend client (`RestClient`, connect 2 s / read 5 s timeouts) for internal API
+- [x] Inline keyboard: navigate tree, toggle nodes (✓), back, "Done"
+- [x] "Done" requires ≥ 1 topic; finishing onboarding sets `active = true` and `next_send_at`
+- [x] `/topics` reopens selection; backend down → "Try again in a moment", state unchanged
+- [x] Tests with a mocked backend (e.g. MockRestServiceServer)
 
 ### Task 012: Bot — daily scheduler
 **Service**: bot (Java)

@@ -2,6 +2,7 @@ package com.quizer.bot.telegram;
 
 import com.quizer.bot.dialog.CallbackData;
 import com.quizer.bot.dialog.OnboardingService;
+import com.quizer.bot.topics.TopicSelectionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -18,10 +19,13 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
   private static final Logger log = LoggerFactory.getLogger(UpdateDispatcher.class);
 
   private final OnboardingService onboarding;
+  private final TopicSelectionService topicSelection;
   private final BotMessenger messenger;
 
-  public UpdateDispatcher(OnboardingService onboarding, BotMessenger messenger) {
+  public UpdateDispatcher(
+      OnboardingService onboarding, TopicSelectionService topicSelection, BotMessenger messenger) {
     this.onboarding = onboarding;
+    this.topicSelection = topicSelection;
     this.messenger = messenger;
   }
 
@@ -45,6 +49,7 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
     switch (command(text)) {
       case "/start" -> onboarding.start(chatId, username(message.getFrom()));
       case "/settings" -> onboarding.settings(chatId);
+      case "/topics" -> onboarding.topics(chatId);
       case "/stop" -> onboarding.stop(chatId);
       default -> onboarding.text(chatId, text);
     }
@@ -63,15 +68,20 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
             query.getId(),
             data,
             username(query.getFrom()));
+    String notification = null;
     try {
-      route(callback);
+      notification = route(callback);
     } finally {
-      messenger.answerCallback(callback.callbackId(), null);
+      messenger.answerCallback(callback.callbackId(), notification);
     }
   }
 
-  private void route(IncomingCallback callback) {
+  /** Returns a short notification shown on the pressed button, or null. */
+  private String route(IncomingCallback callback) {
     String data = callback.data();
+    if (data.startsWith(TopicSelectionService.PREFIX)) {
+      return topicSelection.handle(callback.chatId(), callback.messageId(), data);
+    }
     if (data.startsWith(CallbackData.TIME_ZONE)) {
       onboarding.timeZoneChosen(callback.chatId(), data.substring(CallbackData.TIME_ZONE.length()));
     } else if (data.equals(CallbackData.SETTINGS_TIME_ZONE)
@@ -80,6 +90,7 @@ public class UpdateDispatcher implements LongPollingSingleThreadUpdateConsumer {
     } else {
       log.debug("Ignoring unknown callback data '{}'", data);
     }
+    return null;
   }
 
   /** "/start@QuizerBot payload" → "/start"; non-commands → "". */
