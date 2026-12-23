@@ -34,8 +34,9 @@ node_modules/
 dist/
 *.log
 
-### IntelliJ local state ###
-.idea/workspace.xml
+### IntelliJ project files ###
+.idea/
+*.iml
 
 ### Secrets ###
 .env
